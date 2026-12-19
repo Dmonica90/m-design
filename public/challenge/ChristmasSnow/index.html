@@ -1,0 +1,1418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b1d4a">
+<!-- Phone "app" mode: add to home screen opens full screen with its own icon -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Postal Navideña">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/app/icon-180.png">
+<link rel="icon" type="image/png" href="assets/app/icon-192.png">
+<title>¡Arma tu Postal Navideña!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{--navy:#0b1d4a;--navy2:#1d3a7a;--red:#c8102e;--red2:#8e0b20;--green:#1f6f4a;--gold:#f4c430;--snow:#f7fbff;--ice:#cfe0f5;--ink:#10213f}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--navy);color:var(--snow);font-family:Nunito,system-ui,sans-serif;overflow:hidden}
+  button,input,textarea{font:inherit}
+  button{cursor:pointer}
+  .title-font{font-family:"Mountains of Christmas",cursive;font-weight:700}
+
+  /* ---------- Game stage ---------- */
+  #stage{position:fixed;inset:0}
+  #game{display:block;width:100%;height:100%;touch-action:none}
+  .hud{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;opacity:0;transition:opacity .4s}
+  body.playing .hud{opacity:1}
+  .needs{background:#0b1d4acc;border:2px solid #f4c43066;border-radius:16px;padding:8px 12px;backdrop-filter:blur(4px)}
+  .needs small{display:block;font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#ffd9de;margin-bottom:4px}
+  .slots{display:flex;gap:6px}
+  .slot{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:#ffffff14;border:2px dashed #ffffff44;filter:grayscale(1);opacity:.45;transition:.4s}
+  .slot.won{filter:none;opacity:1;border:2px solid var(--gold);background:#c8102e;transform:scale(1.1);box-shadow:0 0 12px #f4c430aa}
+  .round-btn{pointer-events:auto;width:44px;height:44px;border-radius:50%;border:2px solid var(--gold);background:var(--red);color:#fff;font-size:20px;box-shadow:0 3px 0 var(--red2)}
+  .hint{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#0b1d4acc;border:1px solid #ffffff33;border-radius:999px;padding:8px 18px;font-size:14px;font-weight:700;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .6s}
+  .hint.show{opacity:1}
+  .toast{position:absolute;left:50%;top:22%;transform:translate(-50%,-10px);background:var(--gold);color:var(--ink);font-weight:900;border-radius:999px;padding:10px 20px;opacity:0;transition:.35s;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- Cover ---------- */
+  #cover{position:fixed;inset:0;z-index:20;display:flex;align-items:center;padding:clamp(22px,7vw,110px);background:linear-gradient(90deg,#0b1d4af0 0%,#0b1d4ab0 42%,#0b1d4a00 75%);transition:opacity .5s}
+  #cover.hide{opacity:0;pointer-events:none}
+  .cover-card{max-width:560px}
+  .eyebrow{margin:0 0 6px;font-size:12px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#ffb8c2}
+  .cover-card h1{margin:0 0 14px;font-size:clamp(44px,8vw,88px);line-height:.95;color:var(--gold);text-shadow:0 4px 0 var(--red2),0 10px 30px #000a}
+  .cover-card p{font-size:clamp(15px,2vw,19px);line-height:1.55;margin:0 0 22px;color:#e8f0ff}
+  .level{margin:0 0 22px}
+  .level .chip{font-size:15px;padding:9px 16px}
+  .cover-card .level-desc{font-size:14px;margin:8px 0 0;color:#c7d7f5;min-height:1.5em}
+  .cover-card .how{font-size:14px;color:#c7d7f5;margin-top:18px}
+  .btn{border:0;border-radius:999px;padding:14px 28px;background:var(--red);color:#fff;font-weight:900;font-size:18px;letter-spacing:.02em;box-shadow:0 5px 0 var(--red2),0 10px 24px #0006;transition:transform .1s}
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--red2)}
+  .btn.gold{background:var(--gold);color:var(--ink);box-shadow:0 5px 0 #a87d0d}
+  .btn.ghost{background:transparent;border:2px solid #ffffff88;box-shadow:none;font-size:15px;padding:11px 20px}
+
+  /* ---------- Info popup ---------- */
+  .modal{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:16px;background:#06102bcc}
+  .modal.open{display:flex;animation:fade .25s}
+  @keyframes fade{from{opacity:0}}
+  @keyframes pop{from{transform:scale(.85) translateY(20px);opacity:0}}
+  .card{position:relative;width:min(560px,96vw);max-height:92dvh;overflow:auto;background:var(--snow);color:var(--ink);border-radius:26px;border:6px solid var(--red);box-shadow:0 0 0 5px var(--gold),0 30px 80px #000c;padding:clamp(20px,4vw,32px);animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+  .card .badge{width:84px;height:84px;margin:-6px auto 6px;border-radius:50%;display:grid;place-items:center;font-size:44px;background:radial-gradient(circle at 35% 30%,#fff,#ffe9a8);border:4px solid var(--gold);box-shadow:0 6px 18px #c8102e44}
+  .card .eyebrow{text-align:center;color:var(--red)}
+  .card h2{text-align:center;margin:0 0 4px;font-size:clamp(34px,6vw,46px);color:var(--green);line-height:1}
+  .card .q{text-align:center;font-weight:800;color:var(--navy2);margin:0 0 14px}
+  .card p.body{font-size:16px;line-height:1.6;margin:0 0 14px}
+  .fact{display:flex;gap:10px;align-items:flex-start;background:#fff4d1;border:2px dashed var(--gold);border-radius:14px;padding:12px;font-size:14px;line-height:1.5;margin-bottom:18px}
+  .fact b{color:var(--red)}
+  .card .actions{text-align:center}
+
+  /* ---------- Postcard builder ---------- */
+  #postal{position:fixed;inset:0;z-index:25;display:none;overflow:auto;background:radial-gradient(ellipse at 30% 0%,#2c4f9a 0%,#0b1d4a 60%,#061231 100%)}
+  #postal.open{display:block;animation:fade .5s}
+  .postal-wrap{width:min(1180px,96vw);margin:0 auto;padding:clamp(16px,3vw,32px) 0 40px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:clamp(16px,3vw,32px);align-items:start}
+  .postal-head{grid-column:1/-1}
+  .postal-head h2{margin:0;font-size:clamp(34px,5vw,54px);color:var(--gold)}
+  .postal-head p{margin:4px 0 0;color:#c7d7f5}
+  #card{width:100%;height:auto;display:block;border-radius:18px;border:4px solid var(--gold);box-shadow:0 0 0 6px #c8102e66,0 24px 60px #000a;background:#0b1d4a}
+  .panel{background:#ffffff10;border:1px solid #ffffff26;border-radius:20px;padding:18px}
+  .group{margin-bottom:18px}
+  .group:last-child{margin-bottom:0}
+  .label{display:block;font-size:12px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#ffb8c2;margin-bottom:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:2px solid #ffffff44;background:#ffffff12;color:#fff;border-radius:999px;padding:7px 14px;font-weight:800;font-size:14px}
+  .chip.on{border-color:var(--gold);background:var(--red)}
+  .swatch{width:22px;height:22px;border-radius:50%;display:inline-block;vertical-align:middle;margin-right:6px;border:2px solid #fff}
+  textarea,input[type=text]{width:100%;border:2px solid #ffffff44;background:#ffffffee;color:var(--ink);border-radius:12px;padding:10px 12px;resize:vertical}
+  textarea{min-height:92px}
+  .count{text-align:right;font-size:12px;color:#c7d7f5;margin-top:4px}
+  .sugs{display:grid;gap:6px;margin-top:8px}
+  .sug{text-align:left;border:1px solid #ffffff33;background:#ffffff0d;color:#e8f0ff;border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.4}
+  .sug:hover{background:#ffffff1f}
+  .upload{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .upload label.btn{font-size:14px;padding:9px 16px;display:inline-block}
+  .upload input{display:none}
+  .upload .name{font-size:13px;color:#c7d7f5}
+  .share-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .share-row .btn{font-size:15px;padding:12px 14px;width:100%}
+  .wa{background:#25d366;box-shadow:0 5px 0 #128c4a}
+  .note{font-size:12px;color:#c7d7f5;margin:10px 0 0;line-height:1.45}
+  .card-col{min-width:0}
+  #card{touch-action:auto}
+  .editbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:16px;background:#0b1d4add;border:2px solid var(--gold)}
+  .editbar[hidden]{display:none}
+  .editbar b{font-size:14px;color:var(--gold);margin-right:4px}
+  .swatches{display:flex;gap:6px;flex-wrap:wrap}
+  .dot{width:28px;height:28px;border-radius:50%;border:2px solid #ffffff88;padding:0}
+  .dot.on{border-color:#fff;box-shadow:0 0 0 3px var(--gold)}
+  .edit-actions{display:flex;gap:6px;margin-left:auto}
+  .tool{width:38px;height:38px;border-radius:10px;border:2px solid #ffffff44;background:#ffffff14;color:#fff;font-size:18px;padding:0}
+  .tool:hover{background:#ffffff2a}
+  .tiphint{font-size:13px;color:#c7d7f5;margin:10px 2px 0}
+  .start-row{margin-top:10px}
+  #msgMode{margin-bottom:8px}
+  .sugs[hidden]{display:none}
+  .sugs{margin:0 0 8px}
+  @media(max-width:860px){.postal-wrap{grid-template-columns:1fr}}
+
+  /* ---------- Finish banner ---------- */
+  #finish{position:fixed;inset:0;z-index:22;display:none;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+  #finish.open{display:flex;animation:fade .3s}
+  #finish h2{font-size:clamp(48px,9vw,100px);margin:0;color:var(--gold);text-shadow:0 5px 0 var(--red2),0 14px 40px #000c}
+  #winAnim{width:min(240px,40vh);height:auto;display:block;margin:0 auto -10px}
+  #finish p{font-size:20px;font-weight:800;margin:6px 0 0;text-shadow:0 2px 8px #000}
+
+  /* =====================================================================
+     PHONE — app-like layout. JS puts .mobile on <body> for phones
+     (touch screen, small) plus .portrait / .landscape. Add ?movil to the
+     URL to preview it on a computer.
+     ===================================================================== */
+  html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;touch-action:manipulation}
+  body{overscroll-behavior:none}
+  .k-phone{display:none}
+  body.mobile .k-phone{display:inline}
+  body.mobile .k-desk{display:none}
+  #tabs{display:none}
+  body.mobile{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  body.mobile textarea,body.mobile input{-webkit-user-select:text;user-select:text;font-size:16px}
+  body.mobile .chip{padding:10px 14px}
+
+  /* cover: title on top, controls at the bottom, snowman in between */
+  body.mobile #cover{overflow:auto;padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 16px) max(18px,env(safe-area-inset-left))}
+  body.mobile.portrait #cover{align-items:stretch;background:linear-gradient(180deg,#0b1d4af2 0%,#0b1d4ad0 28%,#0b1d4a00 46%,#0b1d4a00 58%,#0b1d4ae0 74%,#0b1d4af7 100%)}
+  body.mobile.portrait .cover-card{display:flex;flex-direction:column;justify-content:space-between;width:100%;max-width:none}
+  body.mobile.portrait .cover-card h1{font-size:clamp(40px,12vw,58px);margin-bottom:8px}
+  body.mobile .cover-card p{font-size:15px;line-height:1.45}
+  body.mobile.portrait .cover-top p{margin:0}
+  body.mobile .level{margin-bottom:14px}
+  body.mobile.portrait .level .chips{display:grid;grid-template-columns:repeat(3,1fr)}
+  body.mobile.portrait .level .chip{padding:12px 4px;text-align:center}
+  body.mobile.portrait #startBtn{width:100%;font-size:20px;padding:17px}
+  body.mobile .cover-card .how{text-align:center;margin:12px 0 0;font-size:13px}
+  body.mobile.landscape .cover-card h1{font-size:40px;margin-bottom:8px}
+  body.mobile.landscape .cover-card p{font-size:14px;margin-bottom:12px}
+  body.mobile.landscape .cover-card .how{display:none}
+
+  /* info popup: a sheet that slides up from the bottom */
+  body.mobile .modal{align-items:flex-end;padding:0}
+  body.mobile .card{width:100%;max-height:90dvh;border-radius:28px 28px 0 0;border-width:5px 0 0;box-shadow:0 -5px 0 var(--gold),0 -20px 60px #000a;padding:20px 20px calc(env(safe-area-inset-bottom) + 18px);animation:sheet .4s cubic-bezier(.2,.9,.3,1)}
+  body.mobile.landscape .card{width:min(640px,100%)}
+  body.mobile .card::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:#0b1d4a2e;margin:-6px auto 10px}
+  body.mobile .card .badge{width:66px;height:66px;font-size:34px}
+  body.mobile .card h2{font-size:36px}
+  body.mobile .card p.body{font-size:15px;line-height:1.55}
+  body.mobile .card .actions .btn{width:100%;padding:16px}
+  @keyframes sheet{from{transform:translateY(100%)}}
+
+  /* postcard: card on top, one section at a time, tab bar at the bottom */
+  body.mobile #postal.open{display:flex;flex-direction:column;overflow:hidden}
+  body.mobile .postal-wrap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}
+  body.mobile .postal-head .eyebrow,body.mobile .postal-head p{display:none}
+  body.mobile .postal-head h2{font-size:30px;text-align:center;line-height:1.1}
+  body.mobile .card-col{flex:none}
+  body.mobile #card{width:auto;max-width:100%;max-height:38dvh;margin:0 auto;border-width:3px;border-radius:12px;box-shadow:0 0 0 4px #c8102e55,0 12px 30px #0008}
+  body.mobile .tiphint{display:none}
+  body.mobile .editbar{margin-top:8px;padding:8px 10px;gap:8px}
+  body.mobile .tool{width:42px;height:42px}
+  body.mobile .dot{width:30px;height:30px}
+  body.mobile .panel{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;background:none;border:0;border-radius:0;padding:4px 2px 16px}
+  body.mobile .panel .group{display:none;margin:0}
+  body.mobile .panel .group.on{display:block}
+  body.mobile .panel .group.on + .group.on{margin-top:16px}
+  body.mobile .share-row .btn{padding:15px 12px;font-size:16px}
+  body.mobile #tabs{display:grid;grid-template-columns:repeat(5,1fr);flex:none;background:#081634f2;border-top:1px solid #ffffff22;padding:6px max(6px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 6px) max(6px,env(safe-area-inset-left))}
+  .tab{border:0;background:none;color:#9fb3d9;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:800;padding:6px 0;border-radius:12px}
+  .tab span{font-size:22px;line-height:1;filter:grayscale(.6);transition:transform .15s}
+  .tab.on{color:#fff;background:#ffffff17}
+  .tab.on span{filter:none;transform:scale(1.12)}
+  .tab[data-tab=enviar]{color:#ffd36b}
+  body.mobile.landscape .postal-head{display:none}
+  body.mobile.landscape .postal-wrap{flex-direction:row;padding-top:10px}
+  body.mobile.landscape .card-col{flex:1.15;min-width:0}
+  body.mobile.landscape #card{max-height:calc(100dvh - 128px)}
+  body.mobile.landscape .card-col{overflow:auto;max-height:100%}
+</style>
+</head>
+<body>
+
+<!-- ===== Game stage (also the animated cover background) ===== -->
+<div id="stage">
+  <canvas id="game" aria-label="Juego: desliza en trineo y recoge regalos"></canvas>
+  <div class="hud">
+    <div class="needs">
+      <small id="needsLabel">Para el árbol</small>
+      <div class="slots" id="slots"></div>
+    </div>
+    <button class="round-btn" id="muteBtn" aria-label="Sonido">🔊</button>
+  </div>
+  <div class="hint" id="hint"><span class="k-desk">Espacio o toca la pantalla para saltar · ¡en el aire puedes saltar otra vez!</span><span class="k-phone">Toca para saltar · ¡toca otra vez en el aire!</span></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<!-- ===== Cover ===== -->
+<section id="cover">
+  <div class="cover-card">
+   <div class="cover-top">
+    <p class="eyebrow">Juego navideño</p>
+    <h1 class="title-font">¡Arma tu Postal Navideña!</h1>
+    <p id="coverText"></p>
+   </div>
+   <div class="cover-bottom">
+    <div class="level">
+      <span class="label">Dificultad</span>
+      <div class="chips" id="levelChips">
+        <button class="chip" data-level="facil">⛄ Fácil</button>
+        <button class="chip on" data-level="normal">🛷 Normal</button>
+        <button class="chip" data-level="dificil">🔥 Difícil</button>
+      </div>
+      <p class="level-desc" id="levelDesc"></p>
+    </div>
+    <button class="btn" id="startBtn">¡Comenzar! ⛷️</button>
+    <p class="how"><span class="k-desk">Salta con <b>Espacio</b>, <b>↑</b> o tocando la pantalla. Esquiva rocas y troncos.</span><span class="k-phone">Toca la pantalla para saltar y otra vez en el aire para el doble salto.</span></p>
+   </div>
+  </div>
+</section>
+
+<!-- ===== Info popup (one per gift) ===== -->
+<div class="modal" id="info" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+  <div class="card">
+    <div class="badge" id="infoIcon">🎄</div>
+    <p class="eyebrow" id="infoStep">Regalo 1 de 5</p>
+    <h2 class="title-font" id="infoTitle">El árbol</h2>
+    <p class="q" id="infoQ"></p>
+    <p class="body" id="infoBody"></p>
+    <div class="fact"><span>✨</span><div><b>¿Sabías que…?</b> <span id="infoFact"></span></div></div>
+    <div class="actions"><button class="btn" id="infoBtn">¡Lo pongo en el árbol!</button></div>
+  </div>
+</div>
+
+<!-- ===== Finish banner ===== -->
+<div id="finish"><div><canvas id="winAnim" width="480" height="480"></canvas><h2 class="title-font">¡Árbol completo!</h2><p>Ahora termina tu postal</p></div></div>
+
+<!-- ===== Postcard builder ===== -->
+<section id="postal">
+  <div class="postal-wrap">
+    <div class="postal-head">
+      <p class="eyebrow">Último paso</p>
+      <h2 class="title-font">Decora y envía tu postal</h2>
+      <p>Coloca los adornos que ganaste, agrega tu foto o tu logo, escribe tu mensaje y compártela.</p>
+    </div>
+
+    <div class="card-col">
+      <canvas id="card" width="1200" height="900" aria-label="Vista previa de la postal"></canvas>
+      <div class="editbar" id="editbar" hidden>
+        <b id="selName"></b>
+        <div class="swatches" id="selColors"></div>
+        <div class="edit-actions">
+          <button class="tool" data-act="smaller" title="Más chico">－</button>
+          <button class="tool" data-act="bigger" title="Más grande">＋</button>
+          <button class="tool" data-act="front" title="Traer al frente">⬆</button>
+          <button class="tool" data-act="delete" title="Borrar">🗑</button>
+        </div>
+      </div>
+      <p class="tiphint">Arrastra los adornos para moverlos. Toca uno para cambiar su color o tamaño.</p>
+    </div>
+
+    <div class="panel">
+      <div class="group" data-tab="fondo">
+        <span class="label">Fondo</span>
+        <div class="chips" id="themeChips"></div>
+      </div>
+
+      <div class="group" data-tab="decorar">
+        <span class="label">Decorar</span>
+        <div class="chips" id="tray"></div>
+        <div class="chips start-row">
+          <button class="chip" id="decoratedBtn">🎄 Árbol decorado</button>
+          <button class="chip" id="blankBtn">⬜ Empezar en blanco</button>
+        </div>
+      </div>
+
+      <div class="group" data-tab="foto">
+        <span class="label">Imagen</span>
+        <div class="chips" id="imgMode">
+          <button class="chip on" data-mode="photo">📷 Foto instantánea</button>
+          <button class="chip" data-mode="logo">🏷️ Logo</button>
+        </div>
+        <div class="upload">
+          <label class="btn gold" for="imgInput">Subir imagen</label>
+          <input type="file" id="imgInput" accept="image/*">
+          <button class="chip" id="imgClear" hidden>Quitar</button>
+          <span class="name" id="imgName">Opcional</span>
+        </div>
+      </div>
+
+      <div class="group" data-tab="msg">
+        <span class="label">Mensaje</span>
+        <div class="chips" id="msgMode">
+          <button class="chip on" data-mode="write">✍️ Escribir mi mensaje</button>
+          <button class="chip" data-mode="sug">💬 Usar uno sugerido</button>
+        </div>
+        <div class="sugs" id="sugs" hidden></div>
+        <textarea id="msg" maxlength="180" placeholder="Escribe aquí tu mensaje navideño…"></textarea>
+        <div class="count"><span id="msgCount">0</span>/180</div>
+      </div>
+
+      <div class="group" data-tab="msg">
+        <span class="label">Firma</span>
+        <input type="text" id="sign" maxlength="40" placeholder="Tu nombre o el de tu equipo (opcional)">
+      </div>
+
+      <div class="group" data-tab="enviar">
+        <div class="share-row">
+          <button class="btn wa" id="waBtn">WhatsApp</button>
+          <button class="btn" id="shareBtn">Compartir</button>
+          <button class="btn gold" id="dlBtn">Descargar</button>
+          <button class="btn ghost" id="againBtn">Jugar otra vez</button>
+        </div>
+        <p class="note" id="shareNote"><span class="k-desk">En el celular, WhatsApp y Compartir envían la imagen directamente. En computadora la descargamos y abrimos WhatsApp para que la adjuntes.</span><span class="k-phone">WhatsApp y Compartir envían tu postal como imagen. Descargar la guarda en tu teléfono.</span></p>
+      </div>
+    </div>
+  </div>
+  <!-- phone only: one section of the editor at a time -->
+  <nav id="tabs" aria-label="Secciones de la postal">
+    <button class="tab" data-tab="decorar"><span>🎄</span>Decorar</button>
+    <button class="tab" data-tab="fondo"><span>🖼️</span>Fondo</button>
+    <button class="tab" data-tab="foto"><span>📷</span>Foto</button>
+    <button class="tab" data-tab="msg"><span>✍️</span>Mensaje</button>
+    <button class="tab" data-tab="enviar"><span>📤</span>Enviar</button>
+  </nav>
+</section>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+     CONTENT — edit freely
+     ===================================================================== */
+  const HERO = 'Mr. Copo';
+
+  const ITEMS = [
+    { id:'arbol', icon:'🎄', color:'#1f8a5a', ribbon:'#f4c430', hover:0,
+      title:'El árbol', q:'¿Por qué se coloca un árbol?',
+      body:'Los árboles que siguen verdes en pleno invierno, como el pino y el abeto, simbolizaban la vida y la esperanza de que volvería la primavera. La costumbre de decorarlos dentro de casa nació en Alemania alrededor del siglo XVI y desde ahí viajó por todo el mundo.',
+      fact:'En México se popularizó durante el siglo XX y hoy convive con el Nacimiento y las posadas.' },
+    { id:'esferas', icon:'🔴', color:'#c8102e', ribbon:'#ffffff', hover:45,
+      title:'Las esferas', q:'¿De dónde vienen?',
+      body:'Las primeras decoraciones del árbol eran manzanas reales, que recordaban el fruto del paraíso. Con el tiempo, artesanos del vidrio en Alemania empezaron a soplar esferas brillantes para sustituirlas. Representan los buenos deseos y la abundancia para el año que viene.',
+      fact:'En Tlalpujahua, Michoacán, se fabrican a mano millones de esferas cada año.' },
+    { id:'luces', icon:'💡', color:'#f4c430', ribbon:'#c8102e', hover:90,
+      title:'Las luces', q:'¿Qué significan?',
+      body:'Antes de la electricidad, los árboles se iluminaban con pequeñas velas. Las luces simbolizan la luz que vence a la oscuridad en las noches más largas del año. En 1882 se encendió en Nueva York uno de los primeros árboles con luces eléctricas.',
+      fact:'Hoy las luces LED gastan muchísima menos energía que aquellos primeros focos.' },
+    { id:'regalos', icon:'🎁', color:'#2f6fd6', ribbon:'#f4c430', hover:20,
+      title:'Regalos bajo el árbol', q:'¿Por qué los ponemos ahí?',
+      body:'Dar regalos recuerda los presentes que los Reyes Magos llevaron al Niño Jesús y la generosidad de San Nicolás, un obispo famoso por ayudar en secreto a quien lo necesitaba. Ponerlos bajo el árbol convierte la espera en parte de la celebración.',
+      fact:'En México muchas familias abren regalos en Navidad y otras el 6 de enero, Día de Reyes.' },
+    { id:'estrella', icon:'⭐', color:'#8a3ed6', ribbon:'#f4c430', hover:70,
+      title:'La estrella', q:'¿Por qué se usa y qué significa?',
+      body:'La estrella en la punta del árbol representa la Estrella de Belén, que según la tradición guió a los Reyes Magos. Se coloca al final, como el toque que completa el árbol, y simboliza guía, fe y esperanza.',
+      fact:'En algunas casas se corona el árbol con un ángel en lugar de una estrella.' },
+  ];
+
+  const SUGGESTIONS = [
+    'Que esta Navidad llene tu casa de luz, abrazos y momentos que se queden para siempre. ¡Felices fiestas!',
+    'Gracias por un año increíble. Te deseo una Navidad llena de alegría y un Año Nuevo lleno de logros.',
+    'Como las luces del árbol, que brilles en cada momento de este nuevo año. ¡Feliz Navidad!',
+    'Paz, amor y mucho chocolate caliente. ¡Felices fiestas de parte de todo el equipo!',
+  ];
+
+  /* =====================================================================
+     TUNING
+     ===================================================================== */
+  const GRAVITY = 1500;
+  const JUMP_V = 580;          // first jump
+  const AIR_JUMP_V = 500;      // second jump in the air
+  // Difficulty presets — picked on the cover. speed/max in px/s, gap = space
+  // between obstacles, stun = seconds dazed after a crash, hover = gift height multiplier.
+  const DIFFICULTY = {
+    facil:   { label: 'Fácil',   speed: 250, max: 380, gap: [850, 1450], stun: 0.6, hover: 0.5 },
+    normal:  { label: 'Normal',  speed: 300, max: 470, gap: [520, 1000], stun: 0.9, hover: 1 },
+    dificil: { label: 'Difícil', speed: 360, max: 570, gap: [380, 720],  stun: 1.2, hover: 1.25 },
+  };
+  let D = DIFFICULTY.normal;
+
+  /* =====================================================================
+     YOUR GRAPHICS — every file is optional. If a PNG is missing, the game
+     keeps drawing the built-in version, so art can arrive one piece at a time.
+     Snowman sheets: one horizontal strip of square frames (frames = width ÷ height),
+     facing right, feet/sled on the bottom edge, centred.
+     ===================================================================== */
+  const ASSET_FILES = {
+    desliza:  'assets/snowman/snowman-desliza.png',
+    salta:    'assets/snowman/snowman-salta.png',
+    choca:    'assets/snowman/snowman-choca.png',
+    gana:     'assets/snowman/snowman-gana.png',
+    fondo:    'assets/juego/fondo.png',
+    regalo:   'assets/juego/regalo.png',
+    roca:     'assets/juego/roca.png',
+    tronco:   'assets/juego/tronco.png',
+    pfondo1:  'assets/postal/fondo-1.png',
+    pfondo2:  'assets/postal/fondo-2.png',
+    pfondo3:  'assets/postal/fondo-3.png',
+    pfondo4:  'assets/postal/fondo-4.png',
+    arbol:    'assets/postal/arbol.png',
+    esfera:   'assets/postal/esfera.png',     // white/light grey: gets tinted
+    luces:    'assets/postal/luces.png',      // white/light grey: gets tinted
+    caja:     'assets/postal/regalo-caja.png',// white/light grey: gets tinted
+    mono:     'assets/postal/regalo-mono.png',// bow, keeps its own colour
+    estrella: 'assets/postal/estrella.png',
+  };
+  // Frames per second for each snowman animation; `loop: false` holds the last frame.
+  const ANIM = {
+    desliza: { fps: 10, loop: true },
+    salta:   { fps: 14, loop: false },
+    choca:   { fps: 14, loop: true },
+    gana:    { fps: 10, loop: true },
+  };
+  const SPRITE_H = 130;   // how tall the snowman sprite is drawn in the game (virtual px)
+
+  const A = {};
+  let onAssetLoad = () => {};
+  for (const [k, src] of Object.entries(ASSET_FILES)) {
+    const img = new Image();
+    A[k] = { img, ok: false };
+    img.onload = () => { A[k].ok = true; onAssetLoad(k); };
+    img.src = src;
+  }
+  const has = k => A[k] && A[k].ok;
+  const frames = k => Math.max(1, Math.round(A[k].img.width / A[k].img.height));
+
+  // Draw one frame of a sprite strip, bottom-centred on (x, y), `h` tall.
+  function drawFrame(c, k, t, x, y, h) {
+    const a = ANIM[k] || { fps: 10, loop: true }, im = A[k].img, n = frames(k), cell = im.height;
+    let f = Math.floor(t * a.fps); f = a.loop ? f % n : Math.min(f, n - 1);
+    c.drawImage(im, f * cell, 0, cell, cell, x - h / 2, y - h, h, h);
+  }
+
+  // Colour a white/grey PNG without reading pixels (file:// safe), cached per colour.
+  const tintCache = {};
+  function tinted(k, color) {
+    const key = k + color;
+    if (tintCache[key]) return tintCache[key];
+    const im = A[k].img, o = document.createElement('canvas');
+    o.width = im.width; o.height = im.height;
+    const x = o.getContext('2d');
+    x.drawImage(im, 0, 0);
+    x.globalCompositeOperation = 'multiply'; x.fillStyle = color; x.fillRect(0, 0, o.width, o.height);
+    x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0);
+    return (tintCache[key] = o);
+  }
+
+  /* =====================================================================
+     DOM
+     ===================================================================== */
+  const $ = s => document.querySelector(s);
+  const cvs = $('#game'), ctx = cvs.getContext('2d');
+  const slotsEl = $('#slots');
+  $('#coverText').textContent = `Ayuda a ${HERO} a conseguir todo para su árbol de Navidad. Deslízate por la montaña en trineo y recoge los ${ITEMS.length} regalos: cada uno esconde una tradición navideña.`;
+  $('#needsLabel').textContent = `${HERO} necesita`;
+  ITEMS.forEach(it => { const d = document.createElement('div'); d.className = 'slot'; d.textContent = it.icon; d.title = it.title; slotsEl.appendChild(d); });
+
+  /* =====================================================================
+     AUDIO (tiny WebAudio blips, no files)
+     ===================================================================== */
+  let actx = null, muted = false;
+  function audio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } return actx; }
+  function tone(freq, dur, type = 'sine', vol = .15, delay = 0, slideTo = 0) {
+    const a = audio(); if (!a || muted) return;
+    const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .02);
+  }
+  const sfx = {
+    jump: () => tone(420, .18, 'sine', .08, 0, 820),
+    chime: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, .5, 'triangle', .12, i * .09)),
+    thud: () => { tone(140, .25, 'triangle', .22, 0, 60); tone(90, .3, 'sine', .15, .02, 50); },
+    win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .7, 'triangle', .12, i * .12)),
+  };
+  $('#muteBtn').addEventListener('click', e => { muted = !muted; e.currentTarget.textContent = muted ? '🔇' : '🔊'; e.currentTarget.blur(); });
+
+  /* =====================================================================
+     VIEW / RESIZE  — virtual units: about 540 tall, at least 720 wide
+     ===================================================================== */
+  let dpr = 1, scale = 1, VW = 960, VH = 540, BASE = 350;
+  // Phones get the app-like layout (see the PHONE block in the CSS).
+  const FORCE_PHONE = /[?&]movil\b/.test(location.search);
+  let isPhone = false;
+  function detectDevice() {
+    isPhone = FORCE_PHONE || (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600);
+    const portrait = innerHeight > innerWidth, b = document.body.classList;
+    b.toggle('mobile', isPhone); b.toggle('portrait', portrait); b.toggle('landscape', !portrait);
+  }
+  // Android: true full screen while playing (iPhone ignores this; there "Add to Home Screen" does it)
+  function enterFullscreen() {
+    const el = document.documentElement;
+    if (!isPhone || document.fullscreenElement || !el.requestFullscreen || matchMedia('(display-mode: standalone)').matches) return;
+    el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+  }
+  function exitFullscreen() { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); }
+  const buzz = pattern => { if (isPhone && !muted && navigator.vibrate) try { navigator.vibrate(pattern); } catch (e) {} };
+  function resize() {
+    const cw = innerWidth, ch = innerHeight;
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    cvs.width = Math.round(cw * dpr); cvs.height = Math.round(ch * dpr);
+    detectDevice();
+    // portrait (phones held upright): about 520 units wide, so the snowman is big
+    // and there is still room to see what's coming
+    const portrait = ch > cw;
+    scale = portrait ? cw / 520 : Math.min(ch / 540, cw / 720);
+    VW = cw / scale; VH = ch / scale; BASE = VH * (portrait ? 0.6 : 0.64);
+    initFlakes();
+  }
+
+  /* =====================================================================
+     WORLD
+     ===================================================================== */
+  const groundY = x => BASE + 38 * Math.sin(x * 0.0042) + 18 * Math.sin(x * 0.0107 + 1.7) + 8 * Math.sin(x * 0.023 + 0.4);
+  const slopeAt = x => (groundY(x + 3) - groundY(x - 3)) / 6;
+  const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  const S = {};   // game state
+  function resetState(mode) {
+    S.mode = mode;            // 'attract' | 'play' | 'done'
+    S.paused = false;
+    S.t = 0;
+    S.p = { x: 0, y: groundY(0), vy: 0, vx: mode === 'attract' ? 190 : D.speed, ground: true, jumps: 0, angle: 0, stun: 0, anim: 'desliza', animT: 0 };
+    S.obs = [];
+    S.nextObs = 1300;
+    S.gift = null;
+    S.collected = 0;
+    S.parts = [];
+    S.trail = [];
+    S.shake = 0;
+    S.camX = 0;
+  }
+
+  function spawnGift(ahead) {
+    const it = ITEMS[S.collected];
+    const x = S.p.x + (ahead || VW + 250);
+    S.gift = { x, idx: S.collected, hover: it.hover * D.hover, t: 0 };
+    // keep obstacles away from the gift
+    S.obs = S.obs.filter(o => Math.abs(o.x - x) > 240);
+  }
+
+  function spawnObstacles() {
+    if (S.mode !== 'play') return;
+    while (S.nextObs < S.p.x + VW + 300) {
+      let x = S.nextObs;
+      if (S.gift && Math.abs(S.gift.x - x) < 240) x = S.gift.x + 260;
+      const type = Math.random() < 0.55 ? 'rock' : 'log';
+      S.obs.push({ x, type, w: type === 'rock' ? 46 : 54, h: type === 'rock' ? 30 : 26, hit: false, seed: Math.random() * 100 });
+      S.nextObs = x + rand(D.gap[0], D.gap[1]);
+    }
+    S.obs = S.obs.filter(o => o.x > S.p.x - VW);
+  }
+
+  /* =====================================================================
+     INPUT
+     ===================================================================== */
+  function jump() {
+    const p = S.p;
+    if (S.mode !== 'play' || S.paused || p.stun > 0) return;
+    if (p.ground) { p.vy = -JUMP_V; p.ground = false; p.jumps = 1; sfx.jump(); burst(p.x - 20, p.y, 8, '#ffffff'); }
+    else if (p.jumps < 2) { p.vy = -AIR_JUMP_V; p.jumps = 2; sfx.jump(); burst(p.x - 10, p.y - 20, 6, '#dff0ff'); }
+  }
+  addEventListener('keydown', e => {
+    if (e.target.matches && e.target.matches('input,textarea')) return;
+    if ($('#info').classList.contains('open')) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeInfo(); } return; }
+    if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+      if (S.mode === 'play') { e.preventDefault(); jump(); }
+    }
+  });
+  cvs.addEventListener('pointerdown', e => { e.preventDefault(); audio(); jump(); });
+  cvs.addEventListener('contextmenu', e => e.preventDefault());
+
+  /* =====================================================================
+     PARTICLES
+     ===================================================================== */
+  function burst(x, y, n, color, power = 1) {
+    for (let i = 0; i < n; i++) S.parts.push({ x, y, vx: rand(-160, 60) * power, vy: rand(-220, -40) * power, life: 0, max: rand(.4, .8), color, r: rand(2, 4.5) });
+  }
+  function sparkle(x, y) {
+    const cols = ['#f4c430', '#ffffff', '#ff6b81', '#7ee0a8'];
+    for (let i = 0; i < 34; i++) { const a = Math.random() * Math.PI * 2, s = rand(80, 300); S.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0, max: rand(.5, 1.1), color: cols[i % 4], r: rand(2, 5), star: true }); }
+  }
+
+  let flakes = [];
+  function initFlakes() {
+    const n = Math.round(VW * VH / 4200);
+    flakes = Array.from({ length: n }, () => ({ x: Math.random() * VW, y: Math.random() * VH, r: rand(.8, 2.8), s: rand(20, 60), d: Math.random() * 6 }));
+  }
+
+  /* =====================================================================
+     UPDATE
+     ===================================================================== */
+  function update(dt) {
+    S.t += dt;
+    const p = S.p;
+
+    // speed
+    if (p.stun > 0) {
+      p.stun -= dt;
+      p.vx += (140 - p.vx) * Math.min(1, dt * 4);
+    } else {
+      const downhill = slopeAt(p.x) * 160;
+      const target = S.mode === 'attract' ? 190 : Math.min(D.max, D.speed + S.collected * 25 + downhill);
+      p.vx += (target - p.vx) * Math.min(1, dt * 1.4);
+    }
+    p.x += p.vx * dt;
+
+    // vertical
+    if (p.ground) {
+      p.y = groundY(p.x);
+      p.angle = Math.atan(slopeAt(p.x));
+      if (Math.random() < dt * 30) burst(p.x - 40, p.y, 1, '#ffffff', .6);
+      S.trail.push({ x: p.x - 30, y: groundY(p.x - 30) });
+    } else {
+      p.vy += GRAVITY * dt;
+      p.y += p.vy * dt;
+      p.angle += (Math.max(-.5, Math.min(.5, p.vy / 1400)) - p.angle) * Math.min(1, dt * 6);
+      S.trail.push(null);
+      const gy = groundY(p.x);
+      if (p.y >= gy) { p.y = gy; p.vy = 0; p.ground = true; p.jumps = 0; burst(p.x - 10, gy, 10, '#ffffff', .9); }
+    }
+    if (S.trail.length > 260) S.trail.splice(0, S.trail.length - 260);
+
+    // which snowman animation is playing
+    const anim = p.stun > 0 ? 'choca' : p.ground ? 'desliza' : 'salta';
+    if (anim !== p.anim || (anim === 'salta' && p.vy < -AIR_JUMP_V + 40 && p.animT > .15)) { p.anim = anim; p.animT = 0; }
+    p.animT += dt;
+
+    // obstacles
+    spawnObstacles();
+    for (const o of S.obs) {
+      if (o.hit || p.stun > 0) continue;
+      const top = groundY(o.x) - o.h;
+      if (Math.abs(o.x - p.x) < o.w / 2 + 24 && p.y > top + 8) {
+        o.hit = true; p.stun = D.stun; p.vy = Math.min(p.vy, -200); p.ground = false; p.jumps = 2;
+        S.shake = .35; sfx.thud(); buzz(70); burst(o.x, top, 18, o.type === 'rock' ? '#9aa7b8' : '#8a5a33', 1.2); burst(o.x, top, 14, '#ffffff', 1.2);
+        toast(o.type === 'rock' ? '¡Auch, una roca!' : '¡Cuidado con los troncos!');
+      }
+    }
+
+    // gift
+    const g = S.gift;
+    if (g && S.mode === 'play') {
+      g.t += dt;
+      const gx = g.x, gy = groundY(g.x) - 60 - g.hover + Math.sin(g.t * 3) * 6;
+      const px = p.x, py = p.y - 50;
+      if (Math.hypot(gx - px, gy - py) < 52) collect(gx, gy);
+      else if (g.x < p.x - 90) { spawnGift(VW + 150); toast('¡Se escapó! Ahí viene otro 🎁'); }
+    }
+
+    // particles
+    for (const q of S.parts) { q.life += dt; q.vy += 600 * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
+    S.parts = S.parts.filter(q => q.life < q.max);
+
+    // camera
+    const tall = VH > VW;
+    S.camX = p.x - VW * (S.mode === 'attract' ? (tall ? 0.5 : 0.68) : (tall ? 0.22 : 0.3));
+    if (S.shake > 0) S.shake -= dt;
+  }
+
+  function updateFlakes(dt) {
+    const vx = S.p ? S.p.vx : 0;
+    for (const f of flakes) {
+      f.y += f.s * dt; f.x += (Math.sin(S.t + f.d) * 12 - vx * 0.12 * f.r / 2.8) * dt;
+      if (f.y > VH) { f.y = -4; f.x = Math.random() * VW; }
+      if (f.x < -5) f.x = VW + 5; if (f.x > VW + 5) f.x = -5;
+    }
+  }
+
+  /* =====================================================================
+     COLLECT / POPUP / FLOW
+     ===================================================================== */
+  function collect(x, y) {
+    const it = ITEMS[S.gift.idx];
+    sparkle(x, y); sfx.chime(); buzz([25, 40, 25]);
+    S.gift = null; S.collected++;
+    slotsEl.children[S.collected - 1].classList.add('won');
+    setTimeout(() => openInfo(it, S.collected), 350);
+  }
+
+  function openInfo(it, n) {
+    S.paused = true;
+    $('#infoIcon').textContent = it.icon;
+    $('#infoStep').textContent = `Regalo ${n} de ${ITEMS.length}`;
+    $('#infoTitle').textContent = it.title;
+    $('#infoQ').textContent = it.q;
+    $('#infoBody').textContent = it.body;
+    $('#infoFact').textContent = it.fact;
+    $('#infoBtn').textContent = n === ITEMS.length ? '¡Coronar el árbol! ⭐' : '¡Lo pongo en el árbol!';
+    $('#info').classList.add('open');
+    setTimeout(() => $('#infoBtn').focus(), 50);
+  }
+
+  function closeInfo() {
+    $('#info').classList.remove('open');
+    last = performance.now();
+    if (S.collected >= ITEMS.length) return finish();
+    S.paused = false;
+    spawnGift();
+  }
+  $('#infoBtn').addEventListener('click', closeInfo);
+
+  // Win animation shown inside the "¡Árbol completo!" banner
+  const wc = $('#winAnim').getContext('2d'); let winT = 0;
+  function drawWin(dt) {
+    winT += dt;
+    wc.setTransform(1, 0, 0, 1, 0, 0); wc.clearRect(0, 0, 480, 480);
+    if (has('gana')) drawFrame(wc, 'gana', winT, 240, 470, 460);
+    else { wc.translate(240, 460); wc.scale(2, 2); wc.translate(0, -Math.abs(Math.sin(winT * 6)) * 14); drawSnowman(wc, winT, { sled: false, wave: 1 }); }
+  }
+
+  function finish() {
+    winT = 0;
+    S.mode = 'done';
+    S.paused = false;
+    sfx.win();
+    $('#finish').classList.add('open');
+    setTimeout(() => {
+      $('#finish').classList.remove('open');
+      document.body.classList.remove('playing');
+      openPostal();
+    }, 1900);
+  }
+
+  let toastTimer = 0;
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1400);
+  }
+
+  function startGame() {
+    audio();
+    enterFullscreen();
+    $('#cover').classList.add('hide');
+    $('#postal').classList.remove('open');
+    document.body.classList.add('playing');
+    [...slotsEl.children].forEach(s => s.classList.remove('won'));
+    resetState('play');
+    spawnGift(VW * 0.9);
+    const h = $('#hint'); h.classList.add('show'); setTimeout(() => h.classList.remove('show'), 4500);
+    cvs.focus();
+  }
+  const LEVEL_DESC = {
+    facil: 'Más lento, pocos obstáculos y regalos a ras de nieve.',
+    normal: 'El equilibrio perfecto entre paseo y reto.',
+    dificil: 'Más rápido, más rocas y regalos que piden doble salto.',
+  };
+  function setLevel(k) {
+    D = DIFFICULTY[k];
+    [...$('#levelChips').children].forEach(b => b.classList.toggle('on', b.dataset.level === k));
+    $('#levelDesc').textContent = LEVEL_DESC[k];
+  }
+  $('#levelChips').addEventListener('click', e => { const b = e.target.closest('[data-level]'); if (b) setLevel(b.dataset.level); });
+  setLevel('normal');
+  $('#startBtn').addEventListener('click', startGame);
+  $('#againBtn').addEventListener('click', startGame);
+
+  /* =====================================================================
+     DRAWING HELPERS (shared by game and postcard)
+     ===================================================================== */
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+  function drawPine(c, x, base, h, col = '#23574a', snow = true) {
+    const w = h * 0.55;
+    c.fillStyle = '#5b3a24'; c.fillRect(x - h * .05, base - h * .14, h * .1, h * .14);
+    for (let i = 0; i < 3; i++) {
+      const tw = w * (1 - i * .25), ty = base - h * .12 - i * h * .26, th = h * .42;
+      c.fillStyle = col;
+      c.beginPath(); c.moveTo(x - tw / 2, ty); c.lineTo(x + tw / 2, ty); c.lineTo(x, ty - th); c.closePath(); c.fill();
+      if (snow) {
+        c.fillStyle = '#ffffffdd';
+        c.beginPath(); c.moveTo(x - tw * .16, ty - th * .66); c.lineTo(x, ty - th); c.lineTo(x + tw * .16, ty - th * .66);
+        c.quadraticCurveTo(x, ty - th * .58, x - tw * .16, ty - th * .66); c.fill();
+      }
+    }
+  }
+
+  function drawStar(c, x, y, R, r, col, rot = -Math.PI / 2) {
+    c.beginPath();
+    for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5, rad = i % 2 ? r : R; c.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); }
+    c.closePath(); c.fillStyle = col; c.fill();
+  }
+
+  function drawGiftBox(c, x, y, s, col, rib) {
+    c.save(); c.translate(x, y);
+    c.fillStyle = '#0003'; rr(c, -s / 2 + 3, -s / 2 + 5, s, s, 5); c.fill();
+    c.fillStyle = col; rr(c, -s / 2, -s / 2, s, s, 5); c.fill();
+    c.fillStyle = '#ffffff22'; c.fillRect(-s / 2 + 3, -s / 2 + 3, s * .28, s - 6);
+    c.fillStyle = col; c.globalAlpha = .9; rr(c, -s / 2 - 3, -s / 2 - 2, s + 6, s * .26, 4); c.fill(); c.globalAlpha = 1;
+    c.fillStyle = rib; c.fillRect(-s * .09, -s / 2 - 2, s * .18, s + 2); c.fillRect(-s / 2, -s * .12, s, s * .16);
+    c.strokeStyle = rib; c.lineWidth = s * .09; c.lineCap = 'round';
+    c.beginPath(); c.ellipse(-s * .18, -s / 2 - s * .12, s * .17, s * .1, -.5, 0, Math.PI * 2); c.stroke();
+    c.beginPath(); c.ellipse(s * .18, -s / 2 - s * .12, s * .17, s * .1, .5, 0, Math.PI * 2); c.stroke();
+    c.restore();
+  }
+
+  // Snowman. If `sled` true he sits on a sled; origin = bottom center.
+  function drawSnowman(c, t, opts = {}) {
+    const { sled = true, wave = 0 } = opts;
+    const white = '#ffffff', shade = '#d4e3f5';
+    if (sled) {
+      // runners
+      c.strokeStyle = '#6b1414'; c.lineWidth = 4; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-50, -2); c.lineTo(40, -2); c.quadraticCurveTo(58, -2, 56, -16); c.quadraticCurveTo(54, -24, 46, -20); c.stroke();
+      [-34, -6, 24].forEach(x => { c.beginPath(); c.moveTo(x, -2); c.lineTo(x, -11); c.stroke(); });
+      // deck
+      c.fillStyle = '#d62828'; rr(c, -54, -20, 96, 11, 5); c.fill();
+      c.fillStyle = '#ffffff33'; c.fillRect(-50, -18, 88, 3);
+    }
+    const by = sled ? -42 : -40, br = sled ? 25 : 34;
+    // scarf tail (behind)
+    const neckY = sled ? -66 : -96;
+    c.fillStyle = '#c8102e';
+    c.beginPath(); c.moveTo(-4, neckY);
+    const tw = Math.sin(t * 12) * 5;
+    c.quadraticCurveTo(-26, neckY - 4 + tw, -44, neckY + 2 - tw); c.lineTo(-42, neckY + 12 - tw); c.quadraticCurveTo(-24, neckY + 8 + tw, -4, neckY + 8); c.fill();
+    // standing: extra bottom ball
+    if (!sled) { c.fillStyle = white; c.beginPath(); c.arc(0, -40, 40, 0, Math.PI * 2); c.fill(); c.fillStyle = shade; c.beginPath(); c.arc(8, -32, 30, .2, 2.4); c.fill(); }
+    const midY = sled ? by : -100, midR = sled ? br : 30;
+    // arms
+    c.strokeStyle = '#6b4226'; c.lineWidth = 3.5; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(midR * .6, midY - 4); c.lineTo(midR * .6 + 22, midY - 16 - (sled ? 0 : 6)); c.lineTo(midR * .6 + 30, midY - 14 - (sled ? 0 : 6)); c.stroke();
+    const wv = Math.sin(t * (wave ? 6 : 3)) * (wave ? .35 : .12);
+    c.save(); c.translate(-midR * .6, midY - 4); c.rotate(-0.6 + wv);
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(-28, 0); c.moveTo(-20, 0); c.lineTo(-27, -7); c.stroke(); c.restore();
+    if (sled) { c.strokeStyle = '#7a5a3a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(midR * .6 + 30, midY - 14); c.quadraticCurveTo(48, -20, 54, -18); c.stroke(); }
+    // middle ball
+    c.fillStyle = white; c.beginPath(); c.arc(0, midY, midR, 0, Math.PI * 2); c.fill();
+    c.fillStyle = shade; c.beginPath(); c.arc(6, midY + 6, midR * .8, .2, 2.4); c.fill();
+    c.fillStyle = '#1c2333'; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(midR * .2, midY - midR * .45 + i * midR * .42, 2.6, 0, Math.PI * 2); c.fill(); }
+    // head
+    const hy = sled ? -80 : -150, hr = sled ? 17 : 22;
+    c.fillStyle = white; c.beginPath(); c.arc(2, hy, hr, 0, Math.PI * 2); c.fill();
+    c.fillStyle = shade; c.beginPath(); c.arc(6, hy + 4, hr * .8, .3, 2.2); c.fill();
+    // scarf wrap
+    c.fillStyle = '#c8102e'; rr(c, -hr + 2, hy + hr - 6, hr * 2, 9, 4); c.fill();
+    c.fillStyle = '#8e0b20'; c.fillRect(-hr + 8, hy + hr - 6, 3, 9); c.fillRect(-hr + 18, hy + hr - 6, 3, 9);
+    // face
+    c.fillStyle = '#1c2333'; c.beginPath(); c.arc(4, hy - 4, 2.4, 0, Math.PI * 2); c.arc(12, hy - 4, 2.4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#f28c28'; c.beginPath(); c.moveTo(11, hy + 1); c.lineTo(hr + 16, hy + 4); c.lineTo(11, hy + 6); c.fill();
+    c.strokeStyle = '#1c2333'; c.lineWidth = 1.8; c.beginPath(); c.arc(8, hy + 6, 6, .3, 1.6); c.stroke();
+    // hat
+    c.save(); c.translate(2, hy - hr + 4); c.rotate(-.12);
+    c.fillStyle = '#161a26'; rr(c, -hr - 2, -4, hr * 2 + 4, 6, 3); c.fill();
+    rr(c, -hr + 5, -hr * 1.5 - 4, hr * 2 - 10, hr * 1.5, 3); c.fill();
+    c.fillStyle = '#c8102e'; c.fillRect(-hr + 5, -9, hr * 2 - 10, 5);
+    c.fillStyle = '#1f8a5a'; c.beginPath(); c.arc(hr - 8, -8, 3.5, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+
+  /* =====================================================================
+     GAME RENDER
+     ===================================================================== */
+  function render() {
+    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+    let sx = 0, sy = 0;
+    if (S.shake > 0) { sx = rand(-6, 6) * S.shake * 2; sy = rand(-6, 6) * S.shake * 2; }
+    const cam = S.camX;
+
+    ctx.save(); ctx.translate(sx, sy);
+    if (has('fondo')) {
+      // your backdrop: tiled left-to-right, slow parallax
+      const im = A.fondo.img, dh = VH, dw = im.width * VH / im.height;
+      let ox = -((cam * .2) % dw); if (ox > 0) ox -= dw;
+      for (let x = ox; x < VW; x += dw) ctx.drawImage(im, x, 0, dw + 1, dh);
+    } else {
+    // sky
+    const sky = ctx.createLinearGradient(0, 0, 0, VH);
+    sky.addColorStop(0, '#081840'); sky.addColorStop(.45, '#2a4b94'); sky.addColorStop(.75, '#8fb3e3');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, VH);
+    // stars
+    for (let i = 0; i < 70; i++) { const x = hash(i) * VW, y = hash(i + 99) * VH * .4, tw = .5 + .5 * Math.sin(S.t * 2 + i); ctx.fillStyle = `rgba(255,255,255,${.25 + tw * .55})`; ctx.fillRect(x, y, 1.6, 1.6); }
+    // moon
+    const mx = VW * .78, my = VH * .17;
+    const mg = ctx.createRadialGradient(mx, my, 10, mx, my, 110); mg.addColorStop(0, '#fff8dc88'); mg.addColorStop(1, '#fff8dc00');
+    ctx.fillStyle = mg; ctx.fillRect(mx - 110, my - 110, 220, 220);
+    ctx.fillStyle = '#fff6d8'; ctx.beginPath(); ctx.arc(mx, my, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#efe2b6'; ctx.beginPath(); ctx.arc(mx - 10, my - 6, 6, 0, 7); ctx.arc(mx + 9, my + 9, 4, 0, 7); ctx.fill();
+
+    // far mountains
+    const farBase = VH * .52;
+    const fg = ctx.createLinearGradient(0, farBase - 230, 0, farBase + 40);
+    fg.addColorStop(0, '#f2f7ff'); fg.addColorStop(.35, '#b8cbec'); fg.addColorStop(1, '#6d8cc6');
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(0, VH);
+    for (let x = 0; x <= VW + 12; x += 12) { const w = x + cam * .12; ctx.lineTo(x, farBase - (110 + 80 * Math.abs(Math.sin(w * .0035)) + 35 * Math.sin(w * .0091 + 2))); }
+    ctx.lineTo(VW, VH); ctx.fill();
+
+    // mid hills + pines
+    const midRidge = w => VH * .6 - (48 + 28 * Math.sin(w * .006) + 16 * Math.sin(w * .0151 + 1));
+    const mgd = ctx.createLinearGradient(0, VH * .45, 0, VH * .8);
+    mgd.addColorStop(0, '#eef4fd'); mgd.addColorStop(1, '#bcd0ec');
+    ctx.fillStyle = mgd; ctx.beginPath(); ctx.moveTo(0, VH);
+    for (let x = 0; x <= VW + 10; x += 10) ctx.lineTo(x, midRidge(x + cam * .4));
+    ctx.lineTo(VW, VH); ctx.fill();
+    const mc = cam * .4, sp = 95;
+    for (let k = Math.floor(mc / sp) - 1; k < (mc + VW) / sp + 1; k++) {
+      if (hash(k) < .42) continue;
+      const w = k * sp + hash(k + 7) * 50, x = w - mc;
+      drawPine(ctx, x, midRidge(w) + 6, 34 + hash(k + 3) * 34, hash(k + 5) > .5 ? '#2a6655' : '#1f5547');
+    }
+    } // end built-in backdrop
+
+    // ground
+    const gg = ctx.createLinearGradient(0, BASE - 70, 0, VH);
+    gg.addColorStop(0, '#ffffff'); gg.addColorStop(.5, '#e6f0fb'); gg.addColorStop(1, '#c3d7f0');
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.moveTo(-10, VH + 10);
+    for (let x = -10; x <= VW + 10; x += 8) ctx.lineTo(x, groundY(x + cam));
+    ctx.lineTo(VW + 10, VH + 10); ctx.fill();
+    ctx.strokeStyle = '#a9c4e6'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let x = -10; x <= VW + 10; x += 8) { const y = groundY(x + cam) + 9; x === -10 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+    ctx.stroke();
+    // foreground pines (sparse, below the track)
+    for (let k = Math.floor(cam / 420) - 1; k < (cam + VW) / 420 + 1; k++) {
+      if (hash(k + 50) < .5) continue;
+      const w = k * 420 + hash(k + 51) * 200, x = w - cam;
+      drawPine(ctx, x, groundY(w) + 70, 70 + hash(k + 52) * 40, '#1b4d40');
+    }
+
+    // sled trail
+    ctx.strokeStyle = '#a9c4e6'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath();
+    let pen = false;
+    for (const q of S.trail) { if (!q) { pen = false; continue; } const x = q.x - cam; if (!pen) { ctx.moveTo(x, q.y - 1); pen = true; } else ctx.lineTo(x, q.y - 1); }
+    ctx.stroke();
+
+    // obstacles
+    for (const o of S.obs) {
+      if (o.hit) continue;
+      const x = o.x - cam, y = groundY(o.x);
+      if (x < -80 || x > VW + 80) continue;
+      const ok = o.type === 'rock' ? 'roca' : 'tronco';
+      if (has(ok)) { const im = A[ok].img, w = o.w * 1.25, h = w * im.height / im.width; ctx.drawImage(im, x - w / 2, y - h + 4, w, h); continue; }
+      if (o.type === 'rock') {
+        ctx.fillStyle = '#6f7d92'; ctx.beginPath(); ctx.moveTo(x - o.w / 2, y + 4); ctx.quadraticCurveTo(x - o.w / 2, y - o.h, x - 4, y - o.h); ctx.quadraticCurveTo(x + o.w / 2, y - o.h + 2, x + o.w / 2, y + 4); ctx.fill();
+        ctx.fillStyle = '#8796ab'; ctx.beginPath(); ctx.ellipse(x - 8, y - o.h * .55, 9, 6, -.4, 0, 7); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x - 3, y - o.h + 3, o.w * .32, 6, 0, 0, 7); ctx.fill();
+      } else {
+        ctx.fillStyle = '#7a4b2a'; rr(ctx, x - o.w / 2, y - o.h, o.w, o.h, o.h / 2); ctx.fill();
+        ctx.fillStyle = '#c99a6a'; ctx.beginPath(); ctx.ellipse(x + o.w / 2 - 6, y - o.h / 2, 7, o.h / 2 - 1, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = '#8a5a33'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x + o.w / 2 - 6, y - o.h / 2, 3.5, o.h / 4, 0, 0, 7); ctx.stroke();
+        ctx.fillStyle = '#fff'; rr(ctx, x - o.w / 2 + 4, y - o.h - 4, o.w - 14, 8, 4); ctx.fill();
+      }
+    }
+
+    // gift
+    if (S.gift) {
+      const g = S.gift, it = ITEMS[g.idx], x = g.x - cam, y = groundY(g.x) - 60 - g.hover + Math.sin(g.t * 3) * 6;
+      const glow = ctx.createRadialGradient(x, y, 4, x, y, 54);
+      glow.addColorStop(0, `rgba(255,236,150,${.55 + .2 * Math.sin(g.t * 5)})`); glow.addColorStop(1, 'rgba(255,236,150,0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, 54, 0, 7); ctx.fill();
+      if (has('regalo')) { const im = A.regalo.img, w = 46, h = w * im.height / im.width; ctx.drawImage(im, x - w / 2, y - h / 2, w, h); }
+      else drawGiftBox(ctx, x, y, 34, it.color, it.ribbon);
+      // arrow pointer when gift is off-screen to the right
+      if (x > VW - 20) { ctx.fillStyle = '#f4c430'; ctx.beginPath(); ctx.moveTo(VW - 14, y); ctx.lineTo(VW - 32, y - 12); ctx.lineTo(VW - 32, y + 12); ctx.fill(); }
+    }
+
+    // player
+    const p = S.p;
+    ctx.save();
+    ctx.translate(p.x - cam, p.y);
+    if (has(p.anim)) {
+      ctx.rotate(p.angle);
+      drawFrame(ctx, p.anim, p.animT, 0, 2, SPRITE_H);
+    } else {
+      ctx.rotate(p.angle + (p.stun > 0 ? Math.sin(p.stun * 28) * .35 : 0));
+      if (p.stun > 0 && Math.floor(p.stun * 14) % 2) ctx.globalAlpha = .6;
+      drawSnowman(ctx, S.t);
+    }
+    ctx.restore();
+
+    // particles
+    for (const q of S.parts) {
+      const a = 1 - q.life / q.max; ctx.globalAlpha = Math.max(0, a);
+      if (q.star) drawStar(ctx, q.x - cam, q.y, q.r * 1.6, q.r * .7, q.color);
+      else { ctx.fillStyle = q.color; ctx.beginPath(); ctx.arc(q.x - cam, q.y, q.r, 0, 7); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    // falling snow (screen space)
+    ctx.fillStyle = '#ffffff';
+    for (const f of flakes) { ctx.globalAlpha = .45 + f.r / 6; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
+
+  /* =====================================================================
+     LOOP
+     ===================================================================== */
+  let last = performance.now();
+  function tick(ts) {
+    const dt = Math.min(.033, Math.max(0, (ts - last) / 1000)); last = ts;
+    if (!$('#postal').classList.contains('open')) {
+      if (!S.paused && S.mode !== 'done') update(dt);
+      else if (S.mode === 'done') { S.t += dt; for (const q of S.parts) { q.life += dt; q.vy += 600 * dt; q.x += q.vx * dt; q.y += q.vy * dt; } S.parts = S.parts.filter(q => q.life < q.max); }
+      updateFlakes(S.paused ? dt * .3 : dt);
+      render();
+      if ($('#finish').classList.contains('open')) drawWin(dt);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* =====================================================================
+     POSTCARD
+     ===================================================================== */
+  const card = $('#card'), cc = card.getContext('2d');
+  const CW = card.width, CH = card.height;
+
+  // Four backgrounds: your fondo-N.png if present, otherwise the built-in gradient.
+  const THEMES = [
+    { name: 'Noche',   file: 'pfondo1', sky: ['#0b1d4a', '#2c4f9a', '#7fa3dc'], title: '#f4c430', text: '#ffffff', shadow: '#8e0b20', stars: true,  swatch: '#0b1d4a' },
+    { name: 'Día',     file: 'pfondo2', sky: ['#5f9fe0', '#a9d0f5', '#e8f4ff'], title: '#c8102e', text: '#10213f', shadow: '#ffffff', stars: false, swatch: '#7fb3e6' },
+    { name: 'Clásico', file: 'pfondo3', sky: ['#6e0c1c', '#a80f28', '#d9485e'], title: '#ffe08a', text: '#ffffff', shadow: '#3d0610', stars: true,  swatch: '#c8102e' },
+    { name: 'Bosque',  file: 'pfondo4', sky: ['#0d3b2c', '#1f6f4a', '#6fb08c'], title: '#ffe08a', text: '#ffffff', shadow: '#06251a', stars: true,  swatch: '#1f6f4a' },
+  ];
+  const PALETTE = ['#c8102e', '#f4c430', '#2f6fd6', '#e3e8f0', '#1f8a5a', '#8a3ed6', '#ff6b9d'];
+  // Stickers the player can place. w/h = size at scale 1; anchor 'bottom' sits on the snow.
+  const STICKERS = {
+    arbol:    { label: 'Árbol',    icon: '🎄', w: 350, h: 560, anchor: 'bottom' },
+    estrella: { label: 'Estrella', icon: '⭐', w: 84,  h: 84,  anchor: 'center' },
+    esfera:   { label: 'Esfera',   icon: '🔴', w: 40,  h: 48,  anchor: 'center', color: '#c8102e' },
+    luces:    { label: 'Luces',    icon: '💡', w: 240, h: 60,  anchor: 'center', color: 'multi', multi: true },
+    regalo:   { label: 'Regalo',   icon: '🎁', w: 66,  h: 80,  anchor: 'bottom', color: '#2f6fd6' },
+    copo:     { label: HERO,       icon: '⛄', w: 150, h: 300, anchor: 'bottom' },
+  };
+  const P = { theme: 0, mode: 'photo', img: null, msg: '', sign: '', msgMode: 'write', stickers: null, sel: -1 };
+
+  function seeded(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  function wrap(c, text, maxW) {
+    const words = text.trim().split(/\s+/), lines = []; let line = '';
+    for (const w of words) { const test = line ? line + ' ' + w : w; if (c.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test; }
+    if (line) lines.push(line); return lines;
+  }
+
+  // ---- the starting layout: a fully decorated tree + snowman ----
+  function decoratedLayout() {
+    const x = 220, base = 830, h = 560, top = base - 40 - .52 * h - .46 * h, list = [];
+    list.push({ type: 'arbol', x, y: base, s: 1 });
+    for (let i = 0; i < 4; i++) {
+      const y0 = top + h * (.25 + i * .17), half = (y0 - top) * .58;
+      list.push({ type: 'luces', x, y: y0, s: (half * 2) / 240, color: 'multi' });
+    }
+    const rnd = seeded(7);
+    for (let i = 0; i < 14; i++) {
+      const y = top + (.22 + rnd() * .72) * (base - 40 - top), half = (y - top) * .52, bx = x + (rnd() * 2 - 1) * half, r = 9 + rnd() * 6;
+      list.push({ type: 'esfera', x: bx, y, s: r / 17, color: PALETTE[[0, 1, 2, 3, 5][i % 5]] });
+    }
+    list.push({ type: 'estrella', x, y: top - 4, s: 1 });
+    [[125, 52, '#c8102e'], [312, 44, '#2f6fd6'], [250, 36, '#8a3ed6'], [180, 28, '#f4c430']].forEach(([gx, sz, col]) => list.push({ type: 'regalo', x: gx, y: base, s: sz / 56, color: col }));
+    list.push({ type: 'copo', x: 1010, y: 838, s: 1 });
+    return list;
+  }
+
+  function boxOf(st) {
+    const d = STICKERS[st.type], h = d.h * st.s;
+    const w = st.type === 'copo' && has('gana') ? h : d.w * st.s;   // sprite frames are square
+    return { x0: st.x - w / 2, y0: d.anchor === 'bottom' ? st.y - h : st.y - h / 2, w, h };
+  }
+
+  function drawPlainTree(c, x, base, h) {
+    const k = h / 560, w = h * .62;
+    c.fillStyle = '#5b3a24'; c.fillRect(x - 18 * k, base - 50 * k, 36 * k, 50 * k);
+    [[0, 1], [.27, .8], [.52, .6]].forEach(([o, sc], i) => {
+      const tw = w * sc, ty = base - 40 * k - o * h, th = h * .46;
+      c.fillStyle = ['#17603f', '#1c7049', '#228052'][i];
+      c.beginPath(); c.moveTo(x - tw / 2, ty); c.quadraticCurveTo(x, ty + 16 * k, x + tw / 2, ty); c.lineTo(x, ty - th); c.closePath(); c.fill();
+      c.fillStyle = '#ffffffcc'; c.beginPath(); c.moveTo(x - tw / 2, ty); c.quadraticCurveTo(x, ty + 16 * k, x + tw / 2, ty); c.quadraticCurveTo(x, ty + 4 * k, x - tw / 2, ty); c.fill();
+    });
+  }
+
+  // Draw an image fitted inside a box, keeping proportions, bottom- or centre-aligned.
+  function fitImage(c, im, b, bottom) {
+    const r = Math.min(b.w / im.width, b.h / im.height), w = im.width * r, h = im.height * r;
+    c.drawImage(im, b.x0 + (b.w - w) / 2, bottom ? b.y0 + b.h - h : b.y0 + (b.h - h) / 2, w, h);
+  }
+
+  function drawSticker(c, st) {
+    const b = boxOf(st), s = st.s, { x, y } = st;
+    switch (st.type) {
+      case 'arbol':
+        if (has('arbol')) fitImage(c, A.arbol.img, b, true); else drawPlainTree(c, x, y, b.h);
+        break;
+      case 'estrella': {
+        const g = c.createRadialGradient(x, y, 4, x, y, 70 * s); g.addColorStop(0, '#fff3b0cc'); g.addColorStop(1, '#fff3b000');
+        c.fillStyle = g; c.beginPath(); c.arc(x, y, 70 * s, 0, 7); c.fill();
+        if (has('estrella')) fitImage(c, A.estrella.img, b);
+        else { drawStar(c, x, y, 36 * s, 15 * s, '#f4c430'); drawStar(c, x, y, 20 * s, 8 * s, '#fff2a8'); }
+        break;
+      }
+      case 'esfera':
+        if (has('esfera')) fitImage(c, tinted('esfera', st.color), b);
+        else {
+          const r = 17 * s, cy = y + 4 * s;
+          c.strokeStyle = '#d9b44a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, cy - r - 6 * s); c.lineTo(x, cy - r); c.stroke();
+          c.fillStyle = '#d9b44a'; c.fillRect(x - 4 * s, cy - r - 3 * s, 8 * s, 5 * s);
+          c.fillStyle = st.color; c.beginPath(); c.arc(x, cy, r, 0, 7); c.fill();
+          c.fillStyle = '#0002'; c.beginPath(); c.arc(x + r * .2, cy + r * .2, r * .8, .2, 2.6); c.fill();
+          c.fillStyle = '#ffffff99'; c.beginPath(); c.arc(x - r * .35, cy - r * .35, r * .28, 0, 7); c.fill();
+        }
+        break;
+      case 'luces':
+        if (has('luces')) fitImage(c, st.color === 'multi' ? A.luces.img : tinted('luces', st.color), b);
+        else {
+          const w = 240 * s, x0 = x - w / 2, x1 = x + w / 2, ey = y - 14 * s, cy = y + 30 * s;
+          c.strokeStyle = '#0d3b26'; c.lineWidth = Math.max(1.5, 2 * s); c.beginPath(); c.moveTo(x0, ey); c.quadraticCurveTo(x, cy, x1, ey); c.stroke();
+          const cols = ['#ffe066', '#ff6b81', '#7ee0ff', '#a3f7a3'];
+          for (let k = 0; k <= 6; k++) {
+            const t = k / 6, bx = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * x + t * t * x1, by = (1 - t) ** 2 * ey + 2 * (1 - t) * t * cy + t * t * ey;
+            const col = st.color === 'multi' ? cols[k % 4] : st.color, R = Math.max(8, 14 * s);
+            const gl = c.createRadialGradient(bx, by, 1, bx, by, R); gl.addColorStop(0, col); gl.addColorStop(1, col + '00');
+            c.fillStyle = gl; c.beginPath(); c.arc(bx, by, R, 0, 7); c.fill();
+            c.fillStyle = col; c.beginPath(); c.arc(bx, by, Math.max(2.5, 4 * s), 0, 7); c.fill();
+          }
+        }
+        break;
+      case 'regalo':
+        if (has('caja')) { fitImage(c, tinted('caja', st.color), b, true); if (has('mono')) fitImage(c, A.mono.img, b, true); }
+        else { const sz = 56 * s; drawGiftBox(c, x, y - sz / 2, sz, st.color, st.color === '#f4c430' ? '#c8102e' : '#f4c430'); }
+        break;
+      case 'copo':
+        if (has('gana')) drawFrame(c, 'gana', 0, x, y, b.h);
+        else { c.save(); c.translate(x, y); c.scale(1.55 * s, 1.55 * s); c.scale(-1, 1); drawSnowman(c, 1.2, { sled: false }); c.restore(); }
+        break;
+    }
+  }
+
+  function drawBackground(c, T, rnd) {
+    if (has(T.file)) { c.drawImage(A[T.file].img, 0, 0, CW, CH); return; }
+    const g = c.createLinearGradient(0, 0, 0, CH);
+    g.addColorStop(0, T.sky[0]); g.addColorStop(.55, T.sky[1]); g.addColorStop(1, T.sky[2]);
+    c.fillStyle = g; c.fillRect(0, 0, CW, CH);
+    if (T.stars) for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(255,255,255,${.3 + rnd() * .6})`; c.fillRect(rnd() * CW, rnd() * CH * .55, 2, 2); }
+    c.fillStyle = '#ffffff55'; c.beginPath(); c.moveTo(0, CH);
+    for (let x = 0; x <= CW; x += 10) c.lineTo(x, 640 - 60 * Math.sin(x * .006 + 1) - 30 * Math.sin(x * .014));
+    c.lineTo(CW, CH); c.fill();
+    for (let i = 0; i < 9; i++) { const x = 380 + i * 95 + rnd() * 30; drawPine(c, x, 650 - 50 * Math.sin(x * .006 + 1), 50 + rnd() * 40, '#ffffff44', false); }
+    const sg = c.createLinearGradient(0, 700, 0, CH); sg.addColorStop(0, '#ffffff'); sg.addColorStop(1, '#d6e6f7');
+    c.fillStyle = sg; c.beginPath(); c.moveTo(0, CH);
+    for (let x = 0; x <= CW; x += 10) c.lineTo(x, 770 - 34 * Math.sin(x * .005 + .5) - 12 * Math.sin(x * .017));
+    c.lineTo(CW, CH); c.fill();
+  }
+
+  // exporting = true draws the clean image (no selection box, no placeholder)
+  function drawPostcard(exporting = false) {
+    const T = THEMES[P.theme], c = cc, rnd = seeded(42);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    drawBackground(c, T, rnd);
+    for (const st of P.stickers || []) drawSticker(c, st);
+
+    // photo (instant-camera style) or logo
+    const hasPhoto = P.img && P.mode === 'photo', hasLogo = P.img && P.mode === 'logo';
+    let msgTop = 230, msgBottom = hasLogo ? 600 : 640;
+    const maxW = 560;
+    if (hasPhoto) {
+      msgBottom = 360;
+      const s = 260, cx = CW / 2, cy = 520, pad = 16, foot = 64;
+      c.save(); c.translate(cx, cy); c.rotate(-.045);
+      c.shadowColor = '#0007'; c.shadowBlur = 28; c.shadowOffsetY = 12;
+      c.fillStyle = '#fdfdfb'; c.fillRect(-s / 2 - pad, -s / 2 - pad, s + pad * 2, s + pad + foot);
+      c.shadowColor = 'transparent';
+      const im = P.img, r = Math.max(s / im.width, s / im.height), w = im.width * r, h = im.height * r;
+      c.save(); c.beginPath(); c.rect(-s / 2, -s / 2, s, s); c.clip(); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore();
+      c.fillStyle = '#ffffff55'; c.fillRect(-28, -s / 2 - pad - 10, 56, 22); // tape
+      c.restore();
+    }
+    if (hasLogo) {
+      const bw = 250, bh = 120, bx = CW / 2 - bw / 2, by = 690;
+      c.fillStyle = '#ffffffee'; rr(c, bx, by, bw, bh, 20); c.fill();
+      fitImage(c, P.img, { x0: bx + 15, y0: by + 12, w: bw - 30, h: bh - 24 });
+    }
+
+    // message
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    const text = (P.msg || '').trim();
+    if (text) {
+      let size = hasPhoto ? 32 : 40, lines, lh;
+      const avail = msgBottom - msgTop - (P.sign ? 50 : 0);
+      do { c.font = `700 ${size}px Nunito, system-ui, sans-serif`; lines = wrap(c, text, maxW); lh = size * 1.3; size -= 2; } while (lines.length * lh > avail && size > 18);
+      const blockH = lines.length * lh + (P.sign ? 50 : 0);
+      let y = msgTop + (msgBottom - msgTop - blockH) / 2 + lh * .8;
+      c.fillStyle = T.text; c.shadowColor = T.text === '#ffffff' ? '#0008' : '#fff8'; c.shadowBlur = 8;
+      for (const l of lines) { c.fillText(l, CW / 2, y); y += lh; }
+      c.shadowBlur = 0;
+      if (P.sign) { c.font = 'italic 700 30px Nunito, system-ui, sans-serif'; c.fillStyle = T.title; c.fillText('— ' + P.sign, CW / 2, y + 16); }
+    } else {
+      if (!exporting) { c.font = 'italic 600 30px Nunito, system-ui, sans-serif'; c.fillStyle = T.text; c.globalAlpha = .45; c.fillText('Tu mensaje aparecerá aquí', CW / 2, (msgTop + msgBottom) / 2); c.globalAlpha = 1; }
+      if (P.sign) { c.font = 'italic 700 34px Nunito, system-ui, sans-serif'; c.fillStyle = T.title; c.fillText('— ' + P.sign, CW / 2, (msgTop + msgBottom) / 2 + 50); }
+    }
+
+    // title
+    c.font = '700 104px "Mountains of Christmas", Georgia, serif';
+    c.fillStyle = T.shadow; c.fillText('¡Feliz Navidad!', CW / 2 + 4, 146);
+    c.fillStyle = T.title; c.fillText('¡Feliz Navidad!', CW / 2, 140);
+
+    // falling snow (only on built-in backgrounds)
+    if (!has(T.file)) {
+      c.fillStyle = '#ffffff';
+      for (let i = 0; i < 120; i++) { c.globalAlpha = .4 + rnd() * .5; c.beginPath(); c.arc(rnd() * CW, rnd() * CH, 1 + rnd() * 3, 0, 7); c.fill(); }
+      c.globalAlpha = 1;
+    }
+
+    // selection outline (screen only)
+    if (!exporting && P.sel >= 0 && P.stickers[P.sel]) {
+      const b = boxOf(P.stickers[P.sel]);
+      c.setLineDash([10, 7]); c.lineWidth = 3; c.strokeStyle = '#f4c430';
+      c.strokeRect(b.x0 - 6, b.y0 - 6, b.w + 12, b.h + 12); c.setLineDash([]);
+    }
+  }
+
+  // ---- background chips ----
+  const themeChips = $('#themeChips');
+  THEMES.forEach((t, i) => {
+    const b = document.createElement('button'); b.className = 'chip' + (i === P.theme ? ' on' : '');
+    b.innerHTML = `<span class="swatch" style="background:${t.swatch}"></span>${t.name}`;
+    b.onclick = () => { P.theme = i; [...themeChips.children].forEach(x => x.classList.toggle('on', x === b)); drawPostcard(); };
+    themeChips.appendChild(b);
+  });
+  onAssetLoad = k => {
+    const i = THEMES.findIndex(t => t.file === k);
+    if (i >= 0) { const sw = themeChips.children[i].querySelector('.swatch'); sw.style.background = `url("${ASSET_FILES[k]}") center/cover`; }
+    if ($('#postal').classList.contains('open')) drawPostcard();
+  };
+
+  // ---- sticker tray + editing ----
+  Object.entries(STICKERS).forEach(([k, d]) => {
+    const b = document.createElement('button'); b.className = 'chip'; b.textContent = `${d.icon} ${d.label}`;
+    b.onclick = () => {
+      const st = { type: k, x: k === 'arbol' ? 230 : CW / 2, y: d.anchor === 'bottom' ? 830 : 460, s: 1, color: d.color };
+      P.stickers.push(st); select(P.stickers.length - 1);
+    };
+    $('#tray').appendChild(b);
+  });
+  $('#decoratedBtn').onclick = () => { P.stickers = decoratedLayout(); select(-1); };
+  $('#blankBtn').onclick = () => { P.stickers = []; select(-1); };
+
+  function select(i) {
+    P.sel = i;
+    const st = P.stickers[i], bar = $('#editbar');
+    bar.hidden = !st;
+    if (st) {
+      const d = STICKERS[st.type];
+      $('#selName').textContent = d.label;
+      const sw = $('#selColors'); sw.innerHTML = '';
+      if (d.color) {
+        (d.multi ? ['multi', ...PALETTE] : PALETTE).forEach(col => {
+          const b = document.createElement('button'); b.className = 'dot' + (col === st.color ? ' on' : '');
+          b.style.background = col === 'multi' ? 'conic-gradient(#ffe066,#ff6b81,#7ee0ff,#a3f7a3,#ffe066)' : col;
+          b.title = col === 'multi' ? 'Multicolor' : col;
+          b.onclick = () => { st.color = col; d.color = col; select(P.sel); };
+          sw.appendChild(b);
+        });
+      }
+    }
+    drawPostcard();
+  }
+  $('#editbar').addEventListener('click', e => {
+    const act = e.target.closest('[data-act]'); if (!act || P.sel < 0) return;
+    const st = P.stickers[P.sel];
+    if (act.dataset.act === 'bigger') st.s = Math.min(3, st.s * 1.15);
+    if (act.dataset.act === 'smaller') st.s = Math.max(.25, st.s / 1.15);
+    if (act.dataset.act === 'front') { P.stickers.splice(P.sel, 1); P.stickers.push(st); P.sel = P.stickers.length - 1; }
+    if (act.dataset.act === 'delete') { P.stickers.splice(P.sel, 1); return select(-1); }
+    select(P.sel);
+  });
+  addEventListener('keydown', e => {
+    if (!$('#postal').classList.contains('open') || P.sel < 0 || (e.target.matches && e.target.matches('input,textarea'))) return;
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); P.stickers.splice(P.sel, 1); select(-1); }
+  });
+
+  // ---- drag & drop on the card ----
+  const cardPt = e => { const r = card.getBoundingClientRect(); return { x: (e.clientX - r.left) * CW / r.width, y: (e.clientY - r.top) * CH / r.height }; };
+  function hitTest(pt) {
+    for (let i = P.stickers.length - 1; i >= 0; i--) {
+      const b = boxOf(P.stickers[i]), pad = 10;
+      if (pt.x >= b.x0 - pad && pt.x <= b.x0 + b.w + pad && pt.y >= b.y0 - pad && pt.y <= b.y0 + b.h + pad) return i;
+    }
+    return -1;
+  }
+  let drag = null;
+  card.addEventListener('pointerdown', e => {
+    const pt = cardPt(e), i = hitTest(pt);
+    select(i);
+    if (i < 0) return;
+    const st = P.stickers[i];
+    drag = { id: e.pointerId, dx: st.x - pt.x, dy: st.y - pt.y };
+    card.setPointerCapture(e.pointerId); card.style.cursor = 'grabbing'; e.preventDefault();
+  });
+  card.addEventListener('pointermove', e => {
+    const pt = cardPt(e);
+    if (!drag || drag.id !== e.pointerId) { card.style.cursor = hitTest(pt) >= 0 ? 'grab' : 'default'; return; }
+    const st = P.stickers[P.sel];
+    st.x = Math.max(0, Math.min(CW, pt.x + drag.dx)); st.y = Math.max(0, Math.min(CH, pt.y + drag.dy));
+    drawPostcard();
+  });
+  const endDrag = () => { drag = null; card.style.cursor = 'default'; };
+  card.addEventListener('pointerup', endDrag); card.addEventListener('pointercancel', endDrag);
+  // on phones: only block page scrolling when the finger lands on a sticker
+  card.addEventListener('touchstart', e => { if (hitTest(cardPt(e.touches[0])) >= 0) e.preventDefault(); }, { passive: false });
+
+  // ---- image ----
+  $('#imgMode').addEventListener('click', e => {
+    const b = e.target.closest('[data-mode]'); if (!b) return;
+    P.mode = b.dataset.mode; [...$('#imgMode').children].forEach(x => x.classList.toggle('on', x === b)); drawPostcard();
+  });
+  $('#imgInput').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => { const im = new Image(); im.onload = () => { P.img = im; $('#imgName').textContent = f.name; $('#imgClear').hidden = false; drawPostcard(); }; im.src = rd.result; };
+    rd.readAsDataURL(f);
+  });
+  $('#imgClear').addEventListener('click', () => { P.img = null; $('#imgInput').value = ''; $('#imgName').textContent = 'Opcional'; $('#imgClear').hidden = true; drawPostcard(); });
+
+  // ---- message: write your own or pick a suggestion ----
+  const msgEl = $('#msg');
+  const setMsg = v => { P.msg = v; $('#msgCount').textContent = v.length; drawPostcard(); };
+  msgEl.addEventListener('input', () => setMsg(msgEl.value));
+  $('#msgMode').addEventListener('click', e => {
+    const b = e.target.closest('[data-mode]'); if (!b) return;
+    P.msgMode = b.dataset.mode;
+    [...$('#msgMode').children].forEach(x => x.classList.toggle('on', x === b));
+    $('#sugs').hidden = P.msgMode !== 'sug';
+    if (P.msgMode === 'write') msgEl.focus();
+  });
+  SUGGESTIONS.forEach(s => {
+    const b = document.createElement('button'); b.className = 'sug'; b.textContent = '💬 ' + s;
+    b.onclick = () => { msgEl.value = s; setMsg(s); };
+    $('#sugs').appendChild(b);
+  });
+  $('#sign').addEventListener('input', e => { P.sign = e.target.value.trim(); drawPostcard(); });
+
+  // phone: tab bar shows one editor section at a time
+  function showTab(name) {
+    document.querySelectorAll('#tabs .tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
+    document.querySelectorAll('.panel .group').forEach(g => g.classList.toggle('on', g.dataset.tab === name));
+    $('.panel').scrollTop = 0;
+  }
+  $('#tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (t) showTab(t.dataset.tab); });
+
+  function openPostal() {
+    exitFullscreen();
+    showTab('decorar');
+    if (!P.stickers) P.stickers = decoratedLayout();
+    P.sel = -1; $('#editbar').hidden = true;
+    $('#postal').classList.add('open');
+    $('#postal').scrollTop = 0;
+    drawPostcard();
+    if (document.fonts) document.fonts.load('700 104px "Mountains of Christmas"').then(() => drawPostcard()).catch(() => {});
+  }
+  $('#againBtn').addEventListener('click', () => { P.stickers = null; });
+
+  // ---- sharing ----
+  // Renders the clean card, turns it into a PNG, then redraws the editing view.
+  // When the page is opened by double-click with your PNGs inside, browsers refuse this
+  // (SecurityError); it works on the published site.
+  const blobOf = () => new Promise((res, rej) => {
+    drawPostcard(true);
+    try { card.toBlob(b => { drawPostcard(); b ? res(b) : rej(new Error('blob')); }, 'image/png'); }
+    catch (e) { drawPostcard(); rej(e); }
+  });
+  const shareText = () => `${(P.msg || '¡Feliz Navidad!').trim()}${P.sign ? '\n— ' + P.sign : ''}`;
+  const LOCAL_WARN = 'Tu navegador no deja guardar la postal cuando el juego se abre desde un archivo en tu computadora. Ábrelo desde tu sitio publicado y funcionará.';
+  async function download() {
+    const b = await blobOf(); const a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = 'postal-navidad.png'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  async function nativeShare() {
+    const b = await blobOf(); const file = new File([b], 'postal-navidad.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: '¡Feliz Navidad!', text: shareText() }); } catch (e) { /* cancelled */ }
+      return true;
+    }
+    return false;
+  }
+  const guard = fn => async () => { try { await fn(); } catch (e) { flashNote(LOCAL_WARN); } };
+  $('#dlBtn').addEventListener('click', guard(download));
+  $('#shareBtn').addEventListener('click', guard(async () => { if (!(await nativeShare())) { await download(); flashNote('Tu navegador no permite compartir directo: descargamos la postal para que la envíes donde quieras.'); } }));
+  $('#waBtn').addEventListener('click', guard(async () => {
+    if (await nativeShare()) return;
+    await download();
+    window.open('https://wa.me/?text=' + encodeURIComponent(shareText()), '_blank', 'noopener');
+    flashNote('Descargamos tu postal y abrimos WhatsApp: adjunta la imagen “postal-navidad.png” en el chat.');
+  }));
+  function flashNote(t) { const n = $('#shareNote'); n.textContent = t; n.style.color = '#f4c430'; }
+
+  /* =====================================================================
+     BOOT
+     ===================================================================== */
+  addEventListener('resize', resize);
+  resize();
+  resetState('attract');
+  requestAnimationFrame(tick);
+  // Shortcut for designing the card: open index.html#postal to jump straight to it
+  if (location.hash === '#postal') { $('#cover').classList.add('hide'); openPostal(); }
+})();
+</script>
+</body>
+</html>
