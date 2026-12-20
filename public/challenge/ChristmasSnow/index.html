@@ -46,6 +46,38 @@
   .round-btn{pointer-events:auto;width:44px;height:44px;border-radius:50%;border:2px solid var(--gold);background:var(--red);color:#fff;font-size:20px;box-shadow:0 3px 0 var(--red2)}
   .hint{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#0b1d4acc;border:1px solid #ffffff33;border-radius:999px;padding:8px 18px;font-size:14px;font-weight:700;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .6s}
   .hint.show{opacity:1}
+  /* gingerbread energy bar (bottom centre) */
+  .cookie-bar{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:4px;background:#0b1d4acc;border:2px solid #f4c43066;border-radius:999px;padding:6px 12px;backdrop-filter:blur(4px);pointer-events:none;opacity:0;transition:opacity .4s}
+  body.playing .cookie-bar{opacity:1}
+  .cookie-bar small{font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#ffd9de;margin-right:4px}
+  #cookieIcons{display:flex;gap:4px}
+  .ck{width:32px;height:32px;display:grid;place-items:center;font-size:24px;line-height:1;transition:filter .3s,opacity .3s,transform .3s}
+  .ck img{width:30px;height:30px;object-fit:contain}
+  .ck.empty{filter:grayscale(1) brightness(.8);opacity:.3;transform:scale(.82)}
+  .ck.low{animation:ckblink .5s steps(2) infinite}
+  .cookie-bar.full{border-color:var(--gold);box-shadow:0 0 16px #f4c430aa}
+  .cookie-bar.full .ck{animation:ckglow 1s ease-in-out infinite alternate}
+  .cookie-bar .no{display:none;font-size:13px;font-weight:800;color:#ffd9de;margin-left:6px;white-space:nowrap}
+  .cookie-bar.zero .no{display:inline}
+  @keyframes ckblink{50%{opacity:.25}}
+  @keyframes ckglow{to{transform:scale(1.12);filter:drop-shadow(0 0 6px #f4c430)}}
+  .cookie-fly{position:fixed;z-index:15;pointer-events:none;font-size:26px;font-weight:900;color:var(--gold);text-shadow:0 2px 0 #7a4b10;transition:transform .7s cubic-bezier(.5,0,.8,.4),opacity .7s}
+  .hint{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 62px)!important}
+  body.mobile .ck{width:28px;height:28px;font-size:21px}
+  body.mobile .cookie-bar small{display:none}
+  /* how-to-play screen */
+  .card.howto-card{width:min(860px,96vw);padding:clamp(18px,3vw,28px)}
+  .card.howto-card h2{font-size:clamp(38px,5.5vw,50px)}
+  .howto-card h2{color:var(--red)}
+  .howto-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 18px}
+  .howto-item{display:flex;gap:12px;align-items:center;background:#fff;border:2px solid #0b1d4a14;border-radius:18px;padding:10px 12px;opacity:0;animation:howin .45s cubic-bezier(.2,1.3,.4,1) forwards}
+  .howto-item:nth-child(2){animation-delay:.12s}.howto-item:nth-child(3){animation-delay:.24s}.howto-item:nth-child(4){animation-delay:.36s}
+  .howto-item canvas{flex:none;width:112px;height:84px;border-radius:12px;background:linear-gradient(#2a4b94,#8fb3e3 70%,#fff 70%)}
+  .howto-item b{display:block;color:var(--green);font-size:16px;margin-bottom:2px}
+  .howto-item p{margin:0;font-size:14px;line-height:1.45}
+  @keyframes howin{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+  body.mobile .howto-grid{grid-template-columns:1fr;gap:8px}
+  body.mobile .howto-item canvas{width:78px;height:58px}
   .toast{position:absolute;left:50%;top:22%;transform:translate(-50%,-10px);background:var(--gold);color:var(--ink);font-weight:900;border-radius:999px;padding:10px 20px;opacity:0;transition:.35s;pointer-events:none;white-space:nowrap}
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
@@ -268,6 +300,9 @@
     <button class="round-btn" id="muteBtn" aria-label="Sonido">🔊</button>
   </div>
   <div class="hint" id="hint"><span class="k-desk">Espacio o toca la pantalla para saltar · ¡en el aire puedes saltar otra vez!</span><span class="k-phone">Toca para saltar · ¡toca otra vez en el aire!</span></div>
+  <div class="cookie-bar" id="cookieBar" aria-label="Galletas de energía">
+    <small>Energía</small><span id="cookieIcons"></span><span class="no">¡Sin galletas! Vas más lento</span>
+  </div>
   <div class="toast" id="toast"></div>
 </div>
 
@@ -294,10 +329,25 @@
       <p class="level-desc" id="levelDesc"></p>
     </div>
     <button class="btn" id="startBtn">¡Que empiece la aventura! 🛷</button>
-    <p class="how"><span class="k-desk">Salta con <b>Espacio</b>, <b>↑</b> o tocando la pantalla. Esquiva rocas, troncos y estalactitas, y sube a las plataformas de hielo.</span><span class="k-phone">Toca la pantalla para saltar y otra vez en el aire para el doble salto.</span></p>
+    <p class="how"><span class="k-desk">Salta con <b>Espacio</b>, <b>↑</b> o tocando la pantalla.</span><span class="k-phone">Toca la pantalla para saltar.</span></p>
    </div>
   </div>
 </section>
+
+<!-- ===== How to play (after Start, before the run) ===== -->
+<div class="modal" id="howto" role="dialog" aria-modal="true" aria-labelledby="howtoTitle">
+  <div class="card howto-card">
+    <p class="eyebrow">Antes de salir</p>
+    <h2 class="title-font" id="howtoTitle">¿Cómo se juega?</h2>
+    <div class="howto-grid">
+      <div class="howto-item"><canvas data-demo="gift" width="192" height="144"></canvas><div><b>🎁 Regalos</b><p>Atrapa los 5 regalos. Cada uno guarda un secreto del árbol de Navidad.</p></div></div>
+      <div class="howto-item"><canvas data-demo="cookie" width="192" height="144"></canvas><div><b>🍪 Galletas de jengibre</b><p>Son tu energía: con más galletas vas más rápido. Se gastan con el tiempo; junta más en el camino y sobre las plataformas. ¡Con las 5 rompes obstáculos!</p></div></div>
+      <div class="howto-item"><canvas data-demo="obstacles" width="192" height="144"></canvas><div><b>🪨 Obstáculos</b><p>Rocas, troncos y estalactitas te frenan y te quitan una galleta. Mira la sombra en la nieve: ahí cae la estalactita.</p></div></div>
+      <div class="howto-item"><canvas data-demo="jump" width="192" height="144"></canvas><div><b>👆 Saltar</b><p><span class="k-desk"><b style="display:inline;color:inherit">Espacio</b> o <b style="display:inline;color:inherit">↑</b> para saltar, y otra vez en el aire para el doble salto.</span><span class="k-phone">Toca la pantalla para saltar, y toca otra vez en el aire para el doble salto.</span></p></div></div>
+    </div>
+    <div class="actions"><button class="btn" id="howtoBtn">¡A deslizar! 🛷</button></div>
+  </div>
+</div>
 
 <!-- ===== Info popup (one per gift) ===== -->
 <div class="modal" id="info" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
@@ -496,11 +546,12 @@
   // Difficulty presets — picked on the cover. speed/max in px/s, gap = space
   // between obstacles, stun = seconds dazed after a crash, hover = gift height multiplier,
   // giftGap = extra distance before the next gift appears, plat / ice = share of ice platforms
-  // and falling icicles among the obstacles.
+  // and falling icicles among the obstacles, cookieTime = seconds each gingerbread cookie lasts,
+  // cookieGap = space between cookies on the track.
   const DIFFICULTY = {
-    facil:   { label: 'Fácil',   speed: 250, max: 380, gap: [640, 1100], stun: 0.6, hover: 0.5,  giftGap: 1700, plat: .16, ice: .12 },
-    normal:  { label: 'Normal',  speed: 300, max: 470, gap: [400, 760],  stun: 0.9, hover: 1,    giftGap: 2400, plat: .2,  ice: .2 },
-    dificil: { label: 'Difícil', speed: 360, max: 570, gap: [300, 560],  stun: 1.2, hover: 1.25, giftGap: 3100, plat: .22, ice: .28 },
+    facil:   { label: 'Fácil',   speed: 250, max: 380, gap: [640, 1100], stun: 0.6, hover: 0.5,  giftGap: 1700, plat: .16, ice: .12, cookieTime: 9,   cookieGap: [450, 800] },
+    normal:  { label: 'Normal',  speed: 300, max: 470, gap: [400, 760],  stun: 0.9, hover: 1,    giftGap: 2400, plat: .2,  ice: .2,  cookieTime: 7,   cookieGap: [550, 950] },
+    dificil: { label: 'Difícil', speed: 360, max: 570, gap: [300, 560],  stun: 1.2, hover: 1.25, giftGap: 3100, plat: .22, ice: .28, cookieTime: 5.5, cookieGap: [650, 1100] },
   };
   let D = DIFFICULTY.normal;
 
@@ -519,6 +570,7 @@
     regalo:   'assets/juego/regalo.png',
     roca:     'assets/juego/roca.png',
     tronco:   'assets/juego/tronco.png',
+    galleta:  'assets/juego/galleta.png',   // gingerbread cookie (optional)
     pfondo1:  'assets/postal/fondo-1.png',
     pfondo2:  'assets/postal/fondo-2.png',
     pfondo3:  'assets/postal/fondo-3.png',
@@ -600,6 +652,9 @@
     chime: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, .5, 'triangle', .12, i * .09)),
     thud: () => { tone(140, .25, 'triangle', .22, 0, 60); tone(90, .3, 'sine', .15, .02, 50); },
     win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .7, 'triangle', .12, i * .12)),
+    cookie: () => { tone(660, .08, 'square', .05); tone(990, .16, 'triangle', .09, .06); tone(1320, .2, 'sine', .06, .12); },
+    smash: () => { tone(220, .3, 'sawtooth', .1, 0, 70); tone(1400, .25, 'triangle', .07, .03, 500); },
+    empty: () => tone(330, .35, 'triangle', .08, 0, 160),
     click: () => { tone(1318, .09, 'triangle', .05); tone(1976, .12, 'sine', .03, .035); },
   };
   // soft bell on every button press (skip the ones that already make their own sound)
@@ -655,6 +710,10 @@
     S.p = { x: 0, y: groundY(0), vy: 0, vx: mode === 'attract' ? 190 : D.speed, ground: true, jumps: 0, angle: 0, stun: 0, anim: 'desliza', animT: 0 };
     S.obs = [];
     S.plats = [];
+    S.items = [];
+    S.nextCookie = 900;
+    S.cookies = 3;
+    S.burn = 0;
     S.nextObs = 1300;
     S.gift = null;
     S.collected = 0;
@@ -672,6 +731,67 @@
     S.gift = { x, idx: S.collected, hover: it.hover * D.hover, t: 0 };
     // keep obstacles away from the gift
     S.obs = S.obs.filter(o => Math.abs(o.x - x) > 240);
+  }
+
+  // Hit an obstacle. With a full cookie bar the snowman smashes through it (returns true).
+  const OBS_COL = { rock: '#9aa7b8', log: '#8a5a33', ice: '#cdeeff' };
+  function crash(o, x, y, msg) {
+    const p = S.p;
+    o.hit = true;
+    if (S.cookies >= 5) {
+      setCookies(4); S.burn = 0;
+      S.shake = .3; sfx.smash(); buzz([30, 30, 60]);
+      burst(x, y, 26, OBS_COL[o.type], 1.6); burst(x, y, 30, '#ffffff', 1.7); sparkle(x, y);
+      toast('¡Turbo de jengibre! 💥');
+      return true;
+    }
+    p.stun = D.stun; p.vy = Math.min(p.vy, o.type === 'ice' && o.state !== 'stuck' ? -160 : -200); p.ground = false; p.plat = null; p.jumps = 2;
+    p.vx *= .55;
+    const had = S.cookies > 0;
+    setCookies(S.cookies - 1); S.burn = 0;
+    S.shake = .35; sfx.thud(); buzz(70); burst(x, y, 18, OBS_COL[o.type], 1.2); burst(x, y, 14, '#ffffff', 1.2);
+    toast(msg + (had ? '  −1 🍪' : ''));
+    return false;
+  }
+
+  // ---- gingerbread energy ----
+  const cookieIcons = $('#cookieIcons'), cookieBar = $('#cookieBar');
+  for (let i = 0; i < 5; i++) { const d = document.createElement('span'); d.className = 'ck'; d.textContent = '🍪'; cookieIcons.appendChild(d); }
+  function setCookies(n) {
+    S.cookies = Math.max(0, Math.min(5, n));
+    [...cookieIcons.children].forEach((d, i) => { d.classList.toggle('empty', i >= S.cookies); d.classList.remove('low'); });
+    cookieBar.classList.toggle('full', S.cookies === 5);
+    cookieBar.classList.toggle('zero', S.cookies === 0);
+  }
+  function spawnCookies() {
+    if (S.mode !== 'play') return;
+    while (S.nextCookie < S.p.x + VW + 300) {
+      let x = S.nextCookie;
+      const free = cx => !S.obs.some(o => Math.abs(o.x - cx) < 120) && !S.plats.some(q => cx > q.x0 - 60 && cx < q.x1 + 60) && !(S.gift && Math.abs(S.gift.x - cx) < 160);
+      if (Math.random() < .3) {            // an arc of three
+        for (let k = 0; k < 3; k++) { const cx = x + k * 70; if (free(cx)) S.items.push({ x: cx, y: groundY(cx) - 70 - (k === 1 ? 30 : 0) }); }
+        x += 140;
+      } else {
+        for (let k = 0; k < 6 && !free(x); k++) x += 90;
+        if (free(x)) S.items.push({ x, y: groundY(x) - (Math.random() < .5 ? 60 : 95) });
+      }
+      S.nextCookie = x + rand(D.cookieGap[0], D.cookieGap[1]);
+    }
+  }
+  function eatCookie(c, cy) {
+    c.got = true;
+    const before = S.cookies;
+    setCookies(S.cookies + 1); S.burn = 0;
+    sfx.cookie(); buzz(20);
+    for (let i = 0; i < 14; i++) { const a = Math.random() * Math.PI * 2, s = rand(60, 200); S.parts.push({ x: c.x, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0, max: rand(.4, .8), color: i % 2 ? '#f4c430' : '#c97a3a', r: rand(2, 4), star: i % 3 === 0 }); }
+    // "+1" flies down into the bar
+    const f = document.createElement('div'); f.className = 'cookie-fly'; f.textContent = before < 5 ? '+1 🍪' : '✨';
+    const sx = (c.x - S.camX) * scale, sy = cy * scale;
+    f.style.left = sx + 'px'; f.style.top = sy + 'px'; document.body.appendChild(f);
+    const r = cookieBar.getBoundingClientRect();
+    requestAnimationFrame(() => { f.style.transform = `translate(${r.left + r.width / 2 - sx}px,${r.top - sy}px) scale(.6)`; f.style.opacity = '0'; });
+    setTimeout(() => f.remove(), 800);
+    if (before === 4) toast('¡Barra llena! Rompes lo que se cruce 💥');
   }
 
   function obstacle(x, type) {
@@ -694,6 +814,7 @@
         const top = Math.min(g0 - rand(72, 90), minG - 48);
         if (g0 - top > 100) { S.obs.push(obstacle(x, 'rock')); S.nextObs = x + rand(D.gap[0], D.gap[1]); continue; }   // hill too steep here: no slab
         S.plats.push({ x0, x1, y: top, seed: Math.random() * 100 });
+        S.items.push({ x: (x0 + x1) / 2, y: top - 45 });   // a cookie on top: reward for climbing
         [.33, .7].forEach(f => { const t = Math.random() < .5 ? 'rock' : 'log'; S.obs.push(obstacle(x0 + len * f, t)); });
         S.nextObs = x1 + rand(D.gap[0], D.gap[1]);
         continue;
@@ -716,8 +837,8 @@
   }
   addEventListener('keydown', e => {
     if (e.target.matches && e.target.matches('input,textarea')) return;
-    const open = ['info', 'final'].find(id => $('#' + id).classList.contains('open'));
-    if (open) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ({ info: closeInfo, final: closeFinal })[open](); } return; }
+    const open = ['howto', 'info', 'final'].find(id => $('#' + id).classList.contains('open'));
+    if (open) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ({ howto: closeHowto, info: closeInfo, final: closeFinal })[open](); } return; }
     if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
       if (S.mode === 'play') { e.preventDefault(); jump(); }
     }
@@ -755,10 +876,19 @@
       p.vx += (140 - p.vx) * Math.min(1, dt * 4);
     } else {
       const downhill = slopeAt(p.x) * 160;
-      const target = S.mode === 'attract' ? 190 : Math.min(D.max, D.speed + S.collected * 25 + downhill);
+      // energy: 0 cookies = 60% speed, 5 cookies = 110%, never above the level's max
+      const target = S.mode === 'attract' ? 190 : Math.min(D.max, (D.speed + S.collected * 20 + downhill) * (0.6 + 0.1 * S.cookies));
       p.vx += (target - p.vx) * Math.min(1, dt * 1.4);
     }
     p.x += p.vx * dt;
+
+    // cookies burn down over time
+    if (S.mode === 'play' && p.stun <= 0 && S.cookies > 0) {
+      S.burn += dt;
+      const lastCk = cookieIcons.children[S.cookies - 1], low = S.burn > D.cookieTime - 2;   // last cookie blinks before it's eaten
+      if (lastCk && lastCk.classList.contains('low') !== low) lastCk.classList.toggle('low', low);
+      if (S.burn >= D.cookieTime) { S.burn = 0; setCookies(S.cookies - 1); if (!S.cookies) { sfx.empty(); toast('¡Sin galletas! Busca más 🍪'); } }
+    }
 
     // vertical
     if (p.ground && p.plat && (p.x > p.plat.x1 || p.x < p.plat.x0)) { p.plat = null; p.ground = false; p.vy = 0; p.jumps = 1; }   // slid off the end
@@ -798,8 +928,7 @@
           o.vy += 1900 * dt; o.y += o.vy * dt;
           const tip = o.y + 62;
           if (!o.hit && p.stun <= 0 && Math.abs(o.x - p.x) < 26 && tip > p.y - 105 && o.y < p.y) {
-            o.hit = true; p.stun = D.stun; p.vy = Math.min(p.vy, -160); p.ground = false; p.plat = null; p.jumps = 2;
-            S.shake = .35; sfx.thud(); buzz(70); burst(o.x, p.y - 80, 22, '#cdeeff', 1.3); toast('¡Una estalactita de hielo!');
+            if (crash(o, o.x, p.y - 80, '¡Una estalactita de hielo!')) { o.state = 'gone'; continue; }
           }
           if (tip >= gy + 10) { o.state = 'stuck'; o.y = gy + 10 - 62; S.shake = Math.max(S.shake, .12); burst(o.x, gy, 16, '#dff3ff', 1); sfx.thud(); }
         }
@@ -807,13 +936,18 @@
       }
       if (o.hit || p.stun > 0) continue;
       const top = groundY(o.x) - o.h;
-      if (Math.abs(o.x - p.x) < o.w / 2 + 24 && p.y > top + 8) {
-        o.hit = true; p.stun = D.stun; p.vy = Math.min(p.vy, -200); p.ground = false; p.jumps = 2;
-        p.plat = null;
-        S.shake = .35; sfx.thud(); buzz(70); burst(o.x, top, 18, { rock: '#9aa7b8', log: '#8a5a33', ice: '#cdeeff' }[o.type], 1.2); burst(o.x, top, 14, '#ffffff', 1.2);
-        toast({ rock: '¡Auch, una roca!', log: '¡Cuidado con los troncos!', ice: '¡Hielo en el camino!' }[o.type]);
-      }
+      if (Math.abs(o.x - p.x) < o.w / 2 + 24 && p.y > top + 8)
+        crash(o, o.x, top, { rock: '¡Auch, una roca!', log: '¡Cuidado con los troncos!', ice: '¡Hielo en el camino!' }[o.type]);
     }
+
+    // gingerbread cookies
+    spawnCookies();
+    for (const c of S.items) {
+      if (c.got) continue;
+      const cy = c.y + Math.sin(S.t * 3 + c.x) * 5;
+      if (Math.hypot(c.x - p.x, cy - (p.y - 50)) < 42) eatCookie(c, cy);
+    }
+    S.items = S.items.filter(c => !c.got && c.x > p.x - VW);
 
     // gift
     const g = S.gift;
@@ -1082,6 +1216,7 @@
     document.body.classList.add('playing');
     [...slotsEl.children].forEach(s => s.classList.remove('won'));
     resetState('play');
+    setCookies(3);
     spawnGift(VW + D.giftGap * .5);
     const h = $('#hint'); h.classList.add('show'); setTimeout(() => h.classList.remove('show'), 4500);
     cvs.focus();
@@ -1098,7 +1233,40 @@
   }
   $('#levelChips').addEventListener('click', e => { const b = e.target.closest('[data-level]'); if (b) setLevel(b.dataset.level); });
   setLevel('normal');
-  $('#startBtn').addEventListener('click', () => { stopNarration(); startGame(); });
+  // how-to-play screen between the cover and the run
+  function drawHowto() {
+    document.querySelectorAll('#howto canvas[data-demo]').forEach(cv => {
+      const c = cv.getContext('2d'), t = performance.now() / 1000;
+      c.setTransform(2, 0, 0, 2, 0, 0); c.clearRect(0, 0, 96, 72);
+      const kind = cv.dataset.demo;
+      if (kind === 'gift') drawGiftBox(c, 48, 34 + Math.sin(t * 3) * 3, 30, '#c8102e', '#f4c430');
+      if (kind === 'cookie') { drawCookie(c, 48, 34 + Math.sin(t * 3) * 3, t, 1.1); }
+      if (kind === 'obstacles') {
+        c.fillStyle = '#6f7d92'; c.beginPath(); c.moveTo(14, 54); c.quadraticCurveTo(14, 36, 26, 36); c.quadraticCurveTo(38, 37, 38, 54); c.fill();
+        c.fillStyle = '#fff'; c.beginPath(); c.ellipse(26, 38, 8, 4, 0, 0, 7); c.fill();
+        c.fillStyle = '#7a4b2a'; rr(c, 44, 40, 26, 14, 7); c.fill(); c.fillStyle = '#c99a6a'; c.beginPath(); c.ellipse(66, 47, 4, 6, 0, 0, 7); c.fill();
+        const fy = ((t * 40) % 50) - 28; c.fillStyle = 'rgba(30,80,160,.3)'; c.beginPath(); c.ellipse(82, 54, 7, 2.5, 0, 0, 7); c.fill();
+        c.save(); c.translate(82, 0); c.scale(.45, .45); drawIcicle(c, 0, fy / .45 + 10, false); c.restore();
+      }
+      if (kind === 'jump') {
+        const ph = (t % 1.6) / 1.6, h = Math.sin(Math.min(1, ph * 1.4) * Math.PI) * 26;
+        c.fillStyle = '#6f7d92'; c.beginPath(); c.moveTo(56, 56); c.quadraticCurveTo(56, 44, 63, 44); c.quadraticCurveTo(70, 45, 70, 56); c.fill();
+        c.save(); c.translate(22 + ph * 56, 58 - h); c.scale(.42, .42); drawSnowman(c, t); c.restore();
+      }
+    });
+    if ($('#howto').classList.contains('open')) requestAnimationFrame(drawHowto);
+  }
+  function openHowto() {
+    stopNarration();
+    audio();
+    music.level('story');
+    $('#howto').classList.add('open');
+    requestAnimationFrame(drawHowto);
+    setTimeout(() => $('#howtoBtn').focus(), 50);
+  }
+  function closeHowto() { $('#howto').classList.remove('open'); startGame(); }
+  $('#howtoBtn').addEventListener('click', closeHowto);
+  $('#startBtn').addEventListener('click', openHowto);
   $('#againBtn').addEventListener('click', startGame);
 
   /* =====================================================================
@@ -1197,6 +1365,27 @@
   /* =====================================================================
      GAME RENDER
      ===================================================================== */
+  // Gingerbread man, centred on (x, y), about 40px tall.
+  function drawCookie(c, x, y, t, k = 1) {
+    c.save(); c.translate(x, y); c.rotate(Math.sin(t * 2.5) * .18); c.scale(k, k);
+    const glow = c.createRadialGradient(0, 0, 4, 0, 0, 34); glow.addColorStop(0, 'rgba(255,220,140,.55)'); glow.addColorStop(1, 'rgba(255,220,140,0)');
+    c.fillStyle = glow; c.beginPath(); c.arc(0, 0, 34, 0, 7); c.fill();
+    if (has('galleta')) { const im = A.galleta.img, w = 40, h = w * im.height / im.width; c.drawImage(im, -w / 2, -h / 2, w, h); c.restore(); return; }
+    c.fillStyle = '#b8692e'; c.strokeStyle = '#7a3f16'; c.lineWidth = 1.5;
+    c.beginPath();
+    c.arc(0, -12, 8, 0, 7);                                  // head
+    c.moveTo(-9, -4); c.lineTo(9, -4); c.lineTo(15, 2); c.lineTo(9, 4); c.lineTo(8, 9); // right arm + body
+    c.lineTo(12, 20); c.lineTo(4, 20); c.lineTo(0, 12); c.lineTo(-4, 20); c.lineTo(-12, 20); // legs
+    c.lineTo(-8, 9); c.lineTo(-9, 4); c.lineTo(-15, 2); c.closePath();
+    c.fill(); c.stroke();
+    c.strokeStyle = '#fff'; c.lineWidth = 1.6; c.lineCap = 'round';          // icing
+    c.beginPath(); c.moveTo(-12, 0); c.lineTo(-9, 2); c.moveTo(12, 0); c.lineTo(9, 2); c.moveTo(-9, 17); c.lineTo(-6, 17); c.moveTo(6, 17); c.lineTo(9, 17); c.stroke();
+    c.beginPath(); c.arc(0, -11, 4, .3, Math.PI - .3); c.stroke();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(-3, -14, 1.3, 0, 7); c.arc(3, -14, 1.3, 0, 7); c.fill();
+    c.fillStyle = '#e0283c'; c.beginPath(); c.arc(0, 0, 1.8, 0, 7); c.arc(0, 6, 1.8, 0, 7); c.fill();
+    c.restore();
+  }
+
   function drawIcicle(c, x, y, stuck) {
     // y = top of the icicle, tip points down 62px below
     const g = c.createLinearGradient(x - 14, 0, x + 14, 0); g.addColorStop(0, '#9fd6f5'); g.addColorStop(.45, '#f2fbff'); g.addColorStop(1, '#7cc0ea');
@@ -1296,7 +1485,7 @@
       const x = o.x - cam, y = groundY(o.x);
       if (x < -80 || x > VW + 80) continue;
       if (o.type === 'ice') {
-        if (o.state === 'wait' || (o.hit && o.state === 'stuck')) continue;
+        if (o.state === 'wait' || o.state === 'gone' || (o.hit && o.state === 'stuck')) continue;
         const wob = o.state === 'shake' ? Math.sin(o.wob * 60) * 3 : 0;
         if (o.state !== 'stuck') {      // warning shadow on the snow, grows as it falls
           const k = o.state === 'shake' ? .35 : Math.min(1, .35 + (o.y + 70) / (y + 70) * .65);
@@ -1331,8 +1520,20 @@
       if (x > VW - 20) { ctx.fillStyle = '#f4c430'; ctx.beginPath(); ctx.moveTo(VW - 14, y); ctx.lineTo(VW - 32, y - 12); ctx.lineTo(VW - 32, y + 12); ctx.fill(); }
     }
 
+    // gingerbread cookies
+    for (const c of S.items) {
+      const x = c.x - cam; if (x < -40 || x > VW + 40) continue;
+      drawCookie(ctx, x, c.y + Math.sin(S.t * 3 + c.x) * 5, S.t + c.x);
+    }
+
     // player
     const p = S.p;
+    if (S.mode === 'play' && S.cookies >= 5) {      // full bar: golden glow + sparkly trail
+      const gx = p.x - cam, gy = p.y - 50, gl = ctx.createRadialGradient(gx, gy, 10, gx, gy, 85);
+      gl.addColorStop(0, `rgba(255,214,90,${.35 + .12 * Math.sin(S.t * 10)})`); gl.addColorStop(1, 'rgba(255,214,90,0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(gx, gy, 85, 0, 7); ctx.fill();
+      if (Math.random() < .6) S.parts.push({ x: p.x - 40 - Math.random() * 20, y: p.y - 10 - Math.random() * 60, vx: -60, vy: -30, life: 0, max: .5, color: Math.random() < .5 ? '#f4c430' : '#fff', r: rand(1.5, 3.5), star: true });
+    }
     ctx.save();
     ctx.translate(p.x - cam, p.y);
     if (has(p.anim)) {
