@@ -1641,13 +1641,14 @@
   };
   let FMT = 'h', LAY = LAYOUTS.h, CW = LAY.w, CH = LAY.h;
 
-  // Five backgrounds: plain colours for now. Drop assets/postal/fondo-N.png in and it replaces the colour.
+  // Six backgrounds: plain colours for now (the last one is the game's own illustrated backdrop). Drop assets/postal/fondo-N.png in and it replaces the colour.
   const THEMES = [
     { name: 'Noche',  file: 'pfondo1', sky: ['#081a4d', '#2052b0'], glow: '#9cc2ff', title: '#f4c430', text: '#ffffff', shadow: '#06102b', swatch: '#123a8a' },
     { name: 'Rojo',   file: 'pfondo2', sky: ['#5a0715', '#c8102e'], glow: '#ff9a9a', title: '#ffe08a', text: '#ffffff', shadow: '#3d0610', swatch: '#c8102e' },
     { name: 'Verde',  file: 'pfondo3', sky: ['#05261a', '#1f7a50'], glow: '#9be6b9', title: '#ffe08a', text: '#ffffff', shadow: '#04170f', swatch: '#1f7a50' },
     { name: 'Dorado', file: 'pfondo4', sky: ['#e2b866', '#fff7e4'], glow: '#ffffff', title: '#b30d27', text: '#3a2a10', shadow: '#ffffff', swatch: '#f1d79a', light: true },
     { name: 'Hielo',  file: 'pfondo5', sky: ['#86b6e6', '#f2f9ff'], glow: '#ffffff', title: '#1d3a7a', text: '#10213f', shadow: '#ffffff', swatch: '#bcdcf7', light: true },
+    { name: 'Bosque nevado', file: 'fondo', sky: ['#1d3f9e', '#8fc4f5'], glow: '#ffffff', title: '#f4c430', text: '#0b1d4a', sign: '#b30d27', shadow: '#06102b', swatch: '#3a6fd0', fx: .75 },   // the game's backdrop; fx keeps the moon in the vertical crop
   ];
   const PALETTE = ['#c8102e', '#f4c430', '#2f6fd6', '#e3e8f0', '#1f8a5a', '#8a3ed6', '#ff6b9d'];
   let GROUND = LAY.ground;   // where the snowman, the tree and the gifts stand (changes with the format)
@@ -1805,7 +1806,7 @@
   }
 
   function drawBackground(c, T, W = CW, H = CH, glowY = LAY.glowY) {
-    if (has(T.file)) { const im = A[T.file].img, r = Math.max(W / im.width, H / im.height); c.drawImage(im, (W - im.width * r) / 2, (H - im.height * r) / 2, im.width * r, im.height * r); return; }
+    if (has(T.file)) { const im = A[T.file].img, r = Math.max(W / im.width, H / im.height); c.drawImage(im, (W - im.width * r) * (T.fx ?? .5), (H - im.height * r) / 2, im.width * r, im.height * r); return; }
     const g = c.createRadialGradient(W / 2, H * .38, 40, W / 2, H * .45, Math.max(W, H) * .85);
     g.addColorStop(0, T.sky[1]); g.addColorStop(1, T.sky[0]);
     c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -1913,13 +1914,13 @@
       do { c.font = `700 ${size}px Nunito, system-ui, sans-serif`; lines = wrap(c, text, maxW); lh = size * 1.3; size -= 2; } while (lines.length * lh > avail && size > 18);
       const blockH = lines.length * lh + (P.sign ? 50 : 0);
       let y = msgTop + (msgBottom - msgTop - blockH) / 2 + lh * .8;
-      c.fillStyle = T.text; c.shadowColor = T.text === '#ffffff' ? '#0008' : '#fff8'; c.shadowBlur = 8;
+      c.fillStyle = T.text; c.shadowColor = T.text === '#ffffff' ? '#0008' : '#ffffffd9'; c.shadowBlur = T.text === '#ffffff' ? 8 : 12;
       for (const l of lines) { c.fillText(l, CW / 2, y); y += lh; }
       c.shadowBlur = 0;
-      if (P.sign) { c.font = `italic 700 ${FMT === 'v' ? 40 : 30}px Nunito, system-ui, sans-serif`; c.fillStyle = T.title; c.fillText('— ' + P.sign, CW / 2, y + 16); }
+      if (P.sign) { c.font = `italic 700 ${FMT === 'v' ? 40 : 30}px Nunito, system-ui, sans-serif`; c.fillStyle = T.sign || T.title; c.fillText('— ' + P.sign, CW / 2, y + 16); }
     } else {
       if (!exporting) { c.font = `italic 600 ${FMT === 'v' ? 40 : 30}px Nunito, system-ui, sans-serif`; c.fillStyle = T.text; c.globalAlpha = .45; c.fillText('Tu mensaje aparecerá aquí', CW / 2, (msgTop + msgBottom) / 2); c.globalAlpha = 1; }
-      if (P.sign) { c.font = 'italic 700 34px Nunito, system-ui, sans-serif'; c.fillStyle = T.title; c.fillText('— ' + P.sign, CW / 2, (msgTop + msgBottom) / 2 + 50); }
+      if (P.sign) { c.font = 'italic 700 34px Nunito, system-ui, sans-serif'; c.fillStyle = T.sign || T.title; c.fillText('— ' + P.sign, CW / 2, (msgTop + msgBottom) / 2 + 50); }
     }
 
     // title
