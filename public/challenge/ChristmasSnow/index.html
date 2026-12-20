@@ -582,7 +582,7 @@
     salta:    'assets/snowman/snowman-salta.png',
     choca:    'assets/snowman/snowman-choca.png',
     gana:     'assets/snowman/snowman-gana.png',
-    fondo:    'assets/juego/fondo.png',
+    fondo:    'assets/juego/fondo.jpg',
     regalo:   'assets/juego/regalo.png',
     roca:     'assets/juego/roca.png',
     tronco:   'assets/juego/tronco.png',
@@ -1449,10 +1449,14 @@
 
     ctx.save(); ctx.translate(sx, sy);
     if (has('fondo')) {
-      // your backdrop: tiled left-to-right, slow parallax
-      const im = A.fondo.img, dh = VH, dw = im.width * VH / im.height;
-      let ox = -((cam * .2) % dw); if (ox > 0) ox -= dw;
-      for (let x = ox; x < VW; x += dw) ctx.drawImage(im, x, 0, dw + 1, dh);
+      // your backdrop: fills the screen, slow parallax; every other copy is mirrored so the edges always match
+      const im = A.fondo.img, k = Math.max(VW / im.width, VH / im.height), dw = im.width * k, dh = im.height * k;
+      const off = cam * .12, first = Math.floor(off / dw);
+      for (let i = first; (i - first) * dw - (off - first * dw) < VW; i++) {
+        const x = i * dw - off;
+        if (i % 2 === 0) ctx.drawImage(im, x, 0, dw + 1, dh);
+        else { ctx.save(); ctx.translate(x + dw, 0); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0, dw + 1, dh); ctx.restore(); }
+      }
     } else {
     // sky
     const sky = ctx.createLinearGradient(0, 0, 0, VH);
