@@ -1,0 +1,2104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b1d4a">
+<!-- Phone "app" mode: add to home screen opens full screen with its own icon -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Postal Navideña">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/app/icon-180.png">
+<link rel="icon" type="image/png" href="assets/app/icon-192.png">
+<title>La magia del árbol de Navidad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cinzel:wght@600;700&family=Nunito:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{--navy:#0b1d4a;--navy2:#1d3a7a;--red:#c8102e;--red2:#8e0b20;--green:#1f6f4a;--gold:#f4c430;--snow:#f7fbff;--ice:#cfe0f5;--ink:#10213f}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--navy);color:var(--snow);font-family:Nunito,system-ui,sans-serif;overflow:hidden}
+  button,input,textarea{font:inherit}
+  button{cursor:pointer}
+  /* titles: elegant gold script; small caps lines: Cinzel, widely spaced */
+  .title-font{font-family:"Great Vibes",cursive;font-weight:400;letter-spacing:.01em}
+  .eyebrow,.label{font-family:Cinzel,Georgia,serif}
+
+  /* ---------- Game stage ---------- */
+  #stage{position:fixed;inset:0}
+  #game{display:block;width:100%;height:100%;touch-action:none}
+  .hud{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;opacity:0;transition:opacity .4s}
+  body.playing .hud{opacity:1}
+  #musicBtn{position:fixed;z-index:40;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));transition:right .3s,opacity .2s}
+  body.playing #musicBtn{right:calc(max(12px,env(safe-area-inset-right)) + 54px)}
+  #musicBtn.off{background:#3a4a6b;border-color:#8a9bbd;box-shadow:0 3px 0 #22304d}
+  #musicBtn.off::after{content:"";position:absolute;left:9px;right:9px;top:50%;height:3px;background:#fff;transform:rotate(-45deg);border-radius:2px}
+  body:has(.modal.open) #musicBtn,body:has(#postal.open) #musicBtn{top:auto;bottom:max(12px,env(safe-area-inset-bottom))}
+  body:has(#postal.open) #musicBtn{right:auto;left:max(12px,env(safe-area-inset-left))}
+  body.mobile.portrait:has(#postal.open) #musicBtn{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 70px)}
+  .needs{background:#0b1d4acc;border:2px solid #f4c43066;border-radius:16px;padding:8px 12px;backdrop-filter:blur(4px)}
+  .needs small{display:block;font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#ffd9de;margin-bottom:4px}
+  .slots{display:flex;gap:6px}
+  .slot{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:#ffffff14;border:2px dashed #ffffff44;filter:grayscale(1);opacity:.45;transition:.4s}
+  .slot.won{filter:none;opacity:1;border:2px solid var(--gold);background:#c8102e;transform:scale(1.1);box-shadow:0 0 12px #f4c430aa}
+  .round-btn{pointer-events:auto;width:44px;height:44px;border-radius:50%;border:2px solid var(--gold);background:var(--red);color:#fff;font-size:20px;box-shadow:0 3px 0 var(--red2)}
+  .hint{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#0b1d4acc;border:1px solid #ffffff33;border-radius:999px;padding:8px 18px;font-size:14px;font-weight:700;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .6s}
+  .hint.show{opacity:1}
+  .toast{position:absolute;left:50%;top:22%;transform:translate(-50%,-10px);background:var(--gold);color:var(--ink);font-weight:900;border-radius:999px;padding:10px 20px;opacity:0;transition:.35s;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- Cover ---------- */
+  #cover{position:fixed;inset:0;z-index:20;display:flex;align-items:center;padding:clamp(22px,7vw,110px);background:linear-gradient(90deg,#0b1d4af0 0%,#0b1d4ab0 42%,#0b1d4a00 75%);transition:opacity .5s}
+  #cover.hide{opacity:0;pointer-events:none}
+  .cover-card{max-width:660px}
+  .eyebrow{margin:0 0 6px;font-size:13px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:#ffb8c2}
+  .cover-card h1{margin:0 0 14px;font-size:clamp(52px,7.6vw,96px);line-height:1;color:var(--gold);text-shadow:0 2px 0 #a87d0d,0 0 24px #f4c43055,0 10px 30px #000a}
+  .cover-card p{font-size:clamp(15px,2vw,19px);line-height:1.55;margin:0 0 22px;color:#e8f0ff}
+  #coverText,#infoBody{white-space:pre-line}
+  #cover{overflow-y:auto}
+  @media (max-height:820px){body:not(.mobile) .cover-card h1{font-size:clamp(48px,6.4vw,76px);margin-bottom:10px} body:not(.mobile) .cover-card p{font-size:16px;line-height:1.5;margin-bottom:16px} body:not(.mobile) .cover-card .how{margin-top:12px}}
+  .level{margin:0 0 22px}
+  .level .chip{font-size:15px;padding:9px 16px}
+  .cover-card .level-desc{font-size:14px;margin:8px 0 0;color:#c7d7f5;min-height:1.5em}
+  .cover-card .how{font-size:14px;color:#c7d7f5;margin-top:18px}
+  /* the story is narrated first; level + start fade in when it ends */
+  .cover-bottom{transition:opacity .6s,transform .6s}
+  #cover:not(.ready) .cover-bottom{opacity:0;transform:translateY(12px);pointer-events:none}
+  .story-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 6px;transition:opacity .4s}
+  #cover.ready .story-bar{display:none}
+  .story-bar .skip{background:none;border:0;color:#c7d7f5;font-weight:800;font-size:15px;text-decoration:underline;padding:8px 4px}
+  .narr-btn.inline{position:static;background:#ffffff1f;color:#fff;border-color:#ffffff40;box-shadow:none;margin-left:10px;vertical-align:middle;font-family:Nunito,system-ui,sans-serif;letter-spacing:0}
+  .narr-btn.inline.off{color:#c7d7f5}
+  .btn{border:0;border-radius:999px;padding:14px 28px;background:var(--red);color:#fff;font-weight:900;font-size:18px;letter-spacing:.02em;box-shadow:0 5px 0 var(--red2),0 10px 24px #0006;transition:transform .1s}
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--red2)}
+  .btn.gold{background:var(--gold);color:var(--ink);box-shadow:0 5px 0 #a87d0d}
+  .btn.ghost{background:transparent;border:2px solid #ffffff88;box-shadow:none;font-size:15px;padding:11px 20px}
+
+  /* ---------- Info popup ---------- */
+  .modal{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:16px;background:#06102bcc}
+  .modal.open{display:flex;animation:fade .25s}
+  @keyframes fade{from{opacity:0}}
+  @keyframes pop{from{transform:scale(.85) translateY(20px);opacity:0}}
+  .card{position:relative;width:min(560px,96vw);max-height:92dvh;overflow:auto;background:var(--snow);color:var(--ink);border-radius:26px;border:6px solid var(--red);box-shadow:0 0 0 5px var(--gold),0 30px 80px #000c;padding:clamp(20px,4vw,32px);animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+  .card .badge{width:84px;height:84px;margin:-6px auto 6px;border-radius:50%;display:grid;place-items:center;font-size:44px;background:radial-gradient(circle at 35% 30%,#fff,#ffe9a8);border:4px solid var(--gold);box-shadow:0 6px 18px #c8102e44}
+  .card .eyebrow{text-align:center;color:var(--red)}
+  .card h2{text-align:center;margin:0 0 4px;font-size:clamp(42px,7vw,56px);color:var(--green);line-height:1.05}
+  .card .q{text-align:center;font-weight:800;color:var(--navy2);margin:0 0 14px}
+  .card p.body{font-size:16px;line-height:1.6;margin:0 0 14px}
+  .fact{display:flex;gap:10px;align-items:flex-start;background:#fff4d1;border:2px dashed var(--gold);border-radius:14px;padding:12px;font-size:14px;line-height:1.5;margin-bottom:18px}
+  .fact b{color:var(--red)}
+  .card .actions{text-align:center}
+  /* narration: the text writes itself while the voice reads it; the rest is reserved so nothing jumps */
+  .untyped{visibility:hidden}
+  .typing{cursor:pointer}
+  .narr-btn{position:absolute;top:12px;right:12px;z-index:2;border:2px solid #0b1d4a22;background:#fff;color:var(--navy);border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;box-shadow:0 2px 6px #0002}
+  .narr-btn.off{color:#8090a8}
+  .final-card{width:min(720px,96vw)}
+  #finalScene{display:block;width:100%;height:auto;border-radius:16px;margin:0 0 10px;box-shadow:inset 0 0 0 3px #f4c43055}
+  .final-card h2{color:var(--red)}
+  #finalText{white-space:pre-line;text-align:center}
+
+  /* ---------- Postcard builder ---------- */
+  #postal{position:fixed;inset:0;z-index:25;display:none;overflow:auto;background:radial-gradient(ellipse at 30% 0%,#2c4f9a 0%,#0b1d4a 60%,#061231 100%)}
+  #postal.open{display:block;animation:fade .5s}
+  /* three columns: Crea | postal | Personaliza y envía */
+  .postal-wrap{width:min(1440px,96vw);margin:0 auto;padding:clamp(14px,2.4vw,28px) 0 36px;display:grid;grid-template-columns:minmax(250px,1fr) minmax(0,2.1fr) minmax(250px,1fr);grid-template-areas:"head head head" "left card right";gap:clamp(14px,2vw,26px);align-items:start}
+  .postal-head{grid-area:head;text-align:center}
+  .card-col{grid-area:card;position:sticky;top:16px}
+  .panels{display:contents}
+  .panel.left{grid-area:left}
+  .panel.right{grid-area:right}
+  .side-title{margin:0 0 14px;font-size:36px;line-height:1;color:var(--gold)}
+  .deco-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .deco-grid .chip{display:flex;align-items:center;gap:8px;text-align:left;padding:10px 12px;border-radius:16px}
+  .deco-grid .chip i{font-style:normal;font-size:20px}
+  .chip:disabled{opacity:.38;cursor:default}
+  .chip.restart{margin-top:10px;width:100%;background:transparent;border-style:dashed}
+  @media(max-width:1100px){.postal-wrap{grid-template-columns:minmax(215px,.95fr) minmax(0,2fr) minmax(215px,.95fr)}}
+  .postal-head h2{margin:0;font-size:clamp(44px,6vw,68px);line-height:1.05;color:var(--gold);text-shadow:0 0 20px #f4c43044}
+  .postal-head p{margin:4px 0 0;color:#c7d7f5}
+  .credit{margin:6px 0 0;text-align:center;font-size:13px;font-weight:700;color:#c7d7f5;opacity:.8;letter-spacing:.02em}
+  #card{width:100%;height:auto;display:block;border-radius:18px;border:4px solid var(--gold);box-shadow:0 0 0 6px #c8102e66,0 24px 60px #000a;background:#0b1d4a}
+  .panel{background:#ffffff10;border:1px solid #ffffff26;border-radius:20px;padding:18px}
+  .group{margin-bottom:18px}
+  .group:last-child{margin-bottom:0}
+  .label{display:block;font-size:12px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#ffb8c2;margin-bottom:8px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:2px solid #ffffff44;background:#ffffff12;color:#fff;border-radius:999px;padding:7px 14px;font-weight:800;font-size:14px}
+  .chip.on{border-color:var(--gold);background:var(--red)}
+  .swatch{width:22px;height:22px;border-radius:50%;display:inline-block;vertical-align:middle;margin-right:6px;border:2px solid #fff}
+  textarea,input[type=text]{width:100%;border:2px solid #ffffff44;background:#ffffffee;color:var(--ink);border-radius:12px;padding:10px 12px;resize:vertical}
+  textarea{min-height:92px}
+  .count{text-align:right;font-size:12px;color:#c7d7f5;margin-top:4px}
+  .sugs{display:grid;gap:6px;margin-top:8px}
+  .sug{text-align:left;border:1px solid #ffffff33;background:#ffffff0d;color:#e8f0ff;border-radius:12px;padding:8px 10px;font-size:13px;line-height:1.4}
+  .sug:hover{background:#ffffff1f}
+  .upload{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .upload label.btn{font-size:14px;padding:9px 16px;display:inline-block}
+  .upload input{display:none}
+  .upload .name{font-size:13px;color:#c7d7f5}
+  .share-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .share-row .btn{font-size:15px;padding:12px 14px;width:100%}
+  .wa{background:#25d366;box-shadow:0 5px 0 #128c4a}
+  .note{font-size:12px;color:#c7d7f5;margin:10px 0 0;line-height:1.45}
+  .card-col{min-width:0}
+  #card.vert{width:auto;max-width:100%;max-height:calc(100dvh - 210px);margin:0 auto}
+  body.mobile.portrait #card.vert{max-height:44dvh}
+  body.mobile.landscape #card.vert{max-height:calc(100dvh - 70px)}
+  #card{touch-action:auto}
+  .editbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:16px;background:#0b1d4add;border:2px solid var(--gold)}
+  .editbar[hidden]{display:none}
+  .editbar b{font-size:14px;color:var(--gold);margin-right:4px}
+  .swatches{display:flex;gap:6px;flex-wrap:wrap}
+  .dot{width:28px;height:28px;border-radius:50%;border:2px solid #ffffff88;padding:0}
+  .dot.on{border-color:#fff;box-shadow:0 0 0 3px var(--gold)}
+  .edit-actions{display:flex;gap:6px;margin-left:auto}
+  .tool{width:38px;height:38px;border-radius:10px;border:2px solid #ffffff44;background:#ffffff14;color:#fff;font-size:18px;padding:0}
+  .tool:hover{background:#ffffff2a}
+  .tiphint{font-size:13px;color:#c7d7f5;margin:10px 2px 0}
+  .start-row{margin-top:10px}
+  #msgMode{margin-bottom:8px}
+  .sugs[hidden]{display:none}
+  .sugs{margin:0 0 8px}
+  @media(max-width:860px){.postal-wrap{grid-template-columns:1fr;grid-template-areas:"head" "card" "left" "right"}.card-col{position:static}}
+
+  /* ---------- Finish banner ---------- */
+
+  /* =====================================================================
+     PHONE — app-like layout. JS puts .mobile on <body> for phones
+     (touch screen, small) plus .portrait / .landscape. Add ?movil to the
+     URL to preview it on a computer.
+     ===================================================================== */
+  html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;touch-action:manipulation}
+  body{overscroll-behavior:none}
+  .k-phone{display:none}
+  body.mobile .k-phone{display:inline}
+  body.mobile .k-desk{display:none}
+  #tabs{display:none}
+  body.mobile{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  body.mobile textarea,body.mobile input{-webkit-user-select:text;user-select:text;font-size:16px}
+  body.mobile .chip{padding:10px 14px}
+
+  /* cover: title on top, controls at the bottom, snowman in between */
+  body.mobile #cover{overflow:auto;padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 16px) max(18px,env(safe-area-inset-left))}
+  body.mobile.portrait #cover{align-items:stretch;background:linear-gradient(180deg,#0b1d4af2 0%,#0b1d4ad0 28%,#0b1d4a00 46%,#0b1d4a00 58%,#0b1d4ae0 74%,#0b1d4af7 100%)}
+  body.mobile.portrait .cover-card{display:flex;flex-direction:column;justify-content:space-between;width:100%;max-width:none}
+  body.mobile.portrait .cover-card h1{font-size:clamp(50px,14.5vw,70px);margin-bottom:6px}
+  body.mobile .cover-card p{font-size:15px;line-height:1.45}
+  body.mobile.portrait .cover-top p{margin:0}
+  body.mobile .level{margin-bottom:14px}
+  body.mobile.portrait .level .chips{display:grid;grid-template-columns:repeat(3,1fr)}
+  body.mobile.portrait .level .chip{padding:12px 4px;text-align:center}
+  body.mobile.portrait #startBtn{width:100%;font-size:20px;padding:17px}
+  body.mobile .cover-card .how{text-align:center;margin:12px 0 0;font-size:13px}
+  body.mobile.landscape .cover-card h1{font-size:50px;margin-bottom:6px}
+  body.mobile.landscape .cover-card p{font-size:14px;margin-bottom:12px}
+  body.mobile.landscape .cover-card .how{display:none}
+
+  /* info popup: a sheet that slides up from the bottom */
+  body.mobile .modal{align-items:flex-end;padding:0}
+  body.mobile .card{width:100%;max-height:90dvh;border-radius:28px 28px 0 0;border-width:5px 0 0;box-shadow:0 -5px 0 var(--gold),0 -20px 60px #000a;padding:20px 20px calc(env(safe-area-inset-bottom) + 18px);animation:sheet .4s cubic-bezier(.2,.9,.3,1)}
+  body.mobile.landscape .card{width:min(640px,100%)}
+  body.mobile .card::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:#0b1d4a2e;margin:-6px auto 10px}
+  body.mobile .card .badge{width:66px;height:66px;font-size:34px}
+  body.mobile .card h2{font-size:44px}
+  body.mobile .card p.body{font-size:15px;line-height:1.55}
+  body.mobile .card .actions .btn{width:100%;padding:16px}
+  body.mobile .narr-btn{top:16px;right:14px}
+  body.mobile .cover-card .eyebrow{padding-right:54px}
+  body.mobile.portrait .story-bar{justify-content:center;margin-top:auto;padding-bottom:12px}
+  body.mobile.portrait #cover:not(.ready) .cover-bottom{display:none}
+  body.mobile.portrait #cover.ready .cover-bottom{animation:rise .6s}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}}
+  body.mobile.portrait #finalScene{max-height:30dvh;width:auto;max-width:100%;margin:0 auto 8px}
+  @keyframes sheet{from{transform:translateY(100%)}}
+
+  /* postcard, phone upright: card on top, one section at a time, tab bar at the bottom */
+  body.mobile #postal.open{display:flex;flex-direction:column;overflow:hidden}
+  body.mobile .postal-head .eyebrow,body.mobile .postal-head p{display:none}
+  body.mobile .postal-head h2{font-size:38px;line-height:1.05}
+  body.mobile #card{border-width:3px;border-radius:12px;box-shadow:0 0 0 4px #c8102e55,0 12px 30px #0008}
+  body.mobile .tiphint{font-size:12px;margin:6px 2px 0;text-align:center}
+  body.mobile .editbar{margin-top:8px;padding:8px 10px;gap:8px}
+  body.mobile .tool{width:42px;height:42px}
+  body.mobile .dot{width:30px;height:30px}
+  body.mobile .share-row .btn{padding:15px 12px;font-size:16px}
+  body.mobile.portrait .postal-wrap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}
+  body.mobile.portrait .card-col{flex:none;position:static}
+  body.mobile.portrait #card{width:auto;max-width:100%;max-height:36dvh;margin:0 auto}
+  body.mobile.portrait .panels{display:block;flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 2px 16px}
+  body.mobile.portrait .panel{background:none;border:0;border-radius:0;padding:0}
+  body.mobile.portrait .side-title{display:none}
+  body.mobile.portrait .panel .group{display:none;margin:0}
+  body.mobile.portrait .panel .group.on{display:block}
+  body.mobile.portrait .panel .group.on + .group.on{margin-top:16px}
+  body.mobile.portrait .deco-grid{grid-template-columns:repeat(3,1fr)}
+  body.mobile.portrait .deco-grid .chip{flex-direction:column;gap:2px;padding:10px 4px;text-align:center;font-size:13px}
+  body.mobile.portrait .deco-grid .chip i{font-size:24px}
+  body.mobile.portrait #tabs{display:grid;grid-template-columns:repeat(5,1fr);flex:none;background:#081634f2;border-top:1px solid #ffffff22;padding:6px max(6px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 6px) max(6px,env(safe-area-inset-left))}
+  .tab{border:0;background:none;color:#9fb3d9;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:800;padding:6px 0;border-radius:12px}
+  .tab span{font-size:22px;line-height:1;filter:grayscale(.6);transition:transform .15s}
+  .tab.on{color:#fff;background:#ffffff17}
+  .tab.on span{filter:none;transform:scale(1.12)}
+  .tab[data-tab=enviar]{color:#ffd36b}
+  /* phone sideways: same three columns as the computer, each side scrolls */
+  body.mobile.landscape .postal-wrap{flex:1;min-height:0;width:100%;grid-template-columns:minmax(170px,1fr) auto minmax(170px,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"left card right";gap:10px;align-items:stretch;padding:8px max(10px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 8px) max(10px,env(safe-area-inset-left))}
+  body.mobile.landscape .postal-head{display:none}
+  body.mobile.landscape .panel{overflow:auto;min-height:0;padding:12px;-webkit-overflow-scrolling:touch}
+  body.mobile.landscape .side-title{font-size:28px;margin-bottom:8px}
+  body.mobile.landscape .card-col{position:static;overflow:auto;min-height:0;display:flex;flex-direction:column;justify-content:center}
+  body.mobile.landscape #card{width:auto;max-width:100%;max-height:calc(100dvh - 70px);margin:0 auto}
+  body.mobile.landscape .deco-grid{grid-template-columns:1fr}
+  body.mobile.landscape .share-row{grid-template-columns:1fr}
+</style>
+</head>
+<body>
+
+<!-- ===== Game stage (also the animated cover background) ===== -->
+<button class="round-btn" id="musicBtn" aria-label="Música" title="Detener la música">🎵</button>
+<div id="stage">
+  <canvas id="game" aria-label="Juego: desliza en trineo y recoge regalos"></canvas>
+  <div class="hud">
+    <div class="needs">
+      <small id="needsLabel">Para el árbol</small>
+      <div class="slots" id="slots"></div>
+    </div>
+    <button class="round-btn" id="muteBtn" aria-label="Sonido">🔊</button>
+  </div>
+  <div class="hint" id="hint"><span class="k-desk">Espacio o toca la pantalla para saltar · ¡en el aire puedes saltar otra vez!</span><span class="k-phone">Toca para saltar · ¡toca otra vez en el aire!</span></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<!-- ===== Cover ===== -->
+<section id="cover">
+  <div class="cover-card">
+   <div class="cover-top">
+    <p class="eyebrow">Un cuento de Navidad <button class="narr-btn inline" aria-label="Narración">🔊 Voz</button></p>
+    <h1 class="title-font">La magia del árbol de Navidad</h1>
+    <p id="coverText"></p>
+   </div>
+   <div class="story-bar">
+    <button class="btn" id="storyBtn">▶ Escuchar el cuento</button>
+    <button class="skip" id="skipBtn">Saltar</button>
+   </div>
+   <div class="cover-bottom">
+    <div class="level">
+      <span class="label">Dificultad</span>
+      <div class="chips" id="levelChips">
+        <button class="chip" data-level="facil">⛄ Fácil</button>
+        <button class="chip on" data-level="normal">🛷 Normal</button>
+        <button class="chip" data-level="dificil">🔥 Difícil</button>
+      </div>
+      <p class="level-desc" id="levelDesc"></p>
+    </div>
+    <button class="btn" id="startBtn">¡Que empiece la aventura! 🛷</button>
+    <p class="how"><span class="k-desk">Salta con <b>Espacio</b>, <b>↑</b> o tocando la pantalla. Esquiva rocas, troncos y estalactitas, y sube a las plataformas de hielo.</span><span class="k-phone">Toca la pantalla para saltar y otra vez en el aire para el doble salto.</span></p>
+   </div>
+  </div>
+</section>
+
+<!-- ===== Info popup (one per gift) ===== -->
+<div class="modal" id="info" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+  <div class="card">
+    <button class="narr-btn" aria-label="Narración">🔊 Voz</button>
+    <div class="badge" id="infoIcon">🎄</div>
+    <p class="eyebrow" id="infoStep">Regalo 1 de 5</p>
+    <h2 class="title-font" id="infoTitle">El árbol</h2>
+    <p class="q" id="infoQ"></p>
+    <p class="body" id="infoBody"></p>
+    <div class="fact"><span>✨</span><div><b>¿Sabías que…?</b> <span id="infoFact"></span></div></div>
+    <div class="actions"><button class="btn" id="infoBtn">¡Lo pongo en el árbol!</button></div>
+  </div>
+</div>
+
+<!-- ===== Ending (narrated): the snowman with everything he collected ===== -->
+<div class="modal" id="final" role="dialog" aria-modal="true" aria-labelledby="finalTitle">
+  <div class="card final-card">
+    <button class="narr-btn" aria-label="Narración">🔊 Voz</button>
+    <canvas id="finalScene" width="1200" height="660" aria-label="Mr. Copo junto a su árbol completo"></canvas>
+    <p class="eyebrow">Comparte un poquito de su magia</p>
+    <h2 class="title-font" id="finalTitle">¡La Navidad brilla!</h2>
+    <p class="body" id="finalText"></p>
+    <div class="actions"><button class="btn" id="finalBtn">Crear mi postal ✉️</button></div>
+  </div>
+</div>
+
+<!-- ===== Postcard builder ===== -->
+<section id="postal">
+  <div class="postal-wrap">
+    <div class="postal-head">
+      <p class="eyebrow">Último paso</p>
+      <h2 class="title-font">Decora y envía tu postal</h2>
+      <p>Elige un fondo, decora con lo que ganaste, agrega tu foto o tu logo y compártela.</p>
+    </div>
+
+    <div class="card-col">
+      <canvas id="card" width="1200" height="900" aria-label="Vista previa de la postal"></canvas>
+      <div class="editbar" id="photobar" hidden>
+        <b>Tu imagen</b>
+        <div class="edit-actions">
+          <button class="tool" data-pact="left" title="Girar a la izquierda">⟲</button>
+          <button class="tool" data-pact="right" title="Girar a la derecha">⟳</button>
+          <button class="tool" data-pact="smaller" title="Más chica">－</button>
+          <button class="tool" data-pact="bigger" title="Más grande">＋</button>
+          <button class="tool" data-pact="reset" title="Como estaba">↺</button>
+        </div>
+      </div>
+      <div class="editbar" id="editbar" hidden>
+        <b id="selName"></b>
+        <div class="swatches" id="selColors"></div>
+        <div class="edit-actions">
+          <button class="tool" data-act="smaller" title="Más chico">－</button>
+          <button class="tool" data-act="bigger" title="Más grande">＋</button>
+          <button class="tool" data-act="front" title="Traer al frente">⬆</button>
+          <button class="tool" data-act="delete" title="Borrar">🗑</button>
+        </div>
+      </div>
+      <p class="tiphint" id="tipLine"></p>
+      <p class="credit">💜 @monis_vrl y @nandobango</p>
+    </div>
+
+    <div class="panels">
+      <!-- left: create -->
+      <aside class="panel left">
+        <h3 class="side-title title-font">1 · Crea</h3>
+        <div class="group" data-tab="fondo">
+          <span class="label">Formato</span>
+          <div class="chips" id="fmtChips">
+            <button class="chip on" data-fmt="h">▭ Horizontal</button>
+            <button class="chip" data-fmt="v">▯ Vertical · Instagram</button>
+          </div>
+          <span class="label" style="margin-top:14px">Fondo</span>
+          <div class="chips" id="themeChips"></div>
+        </div>
+        <div class="group" data-tab="decorar">
+          <span class="label">Decorar</span>
+          <div class="deco-grid" id="tray"></div>
+          <button class="chip restart" id="restartBtn">↺ Empezar de nuevo</button>
+        </div>
+      </aside>
+
+      <!-- right: personalise and send -->
+      <aside class="panel right">
+        <h3 class="side-title title-font">2 · Personaliza y envía</h3>
+        <div class="group" data-tab="foto">
+          <span class="label">Imagen</span>
+          <div class="chips" id="imgMode">
+            <button class="chip on" data-mode="photo">📷 Foto instantánea</button>
+            <button class="chip" data-mode="logo">🏷️ Logo</button>
+          </div>
+          <div class="upload">
+            <label class="btn gold" for="imgInput">Subir imagen</label>
+            <input type="file" id="imgInput" accept="image/*">
+            <button class="chip" id="imgClear" hidden>Quitar</button>
+            <span class="name" id="imgName">Opcional</span>
+          </div>
+        </div>
+
+        <div class="group" data-tab="msg">
+          <span class="label">Mensaje</span>
+          <div class="chips" id="msgMode">
+            <button class="chip on" data-mode="write">✍️ Escribir mi mensaje</button>
+            <button class="chip" data-mode="sug">💬 Usar uno sugerido</button>
+          </div>
+          <div class="sugs" id="sugs" hidden></div>
+          <textarea id="msg" maxlength="180" placeholder="Escribe aquí tu mensaje navideño…"></textarea>
+          <div class="count"><span id="msgCount">0</span>/180</div>
+        </div>
+
+        <div class="group" data-tab="msg">
+          <span class="label">Firma</span>
+          <input type="text" id="sign" maxlength="40" placeholder="Tu nombre o el de tu equipo (opcional)">
+        </div>
+
+        <div class="group" data-tab="enviar">
+          <div class="share-row">
+            <button class="btn wa" id="waBtn">WhatsApp</button>
+            <button class="btn" id="shareBtn">Compartir</button>
+            <button class="btn gold" id="dlBtn">Descargar</button>
+            <button class="btn ghost" id="againBtn">Jugar otra vez</button>
+          </div>
+          <p class="note" id="shareNote"><span class="k-desk">En el celular, WhatsApp y Compartir envían la imagen directamente. En computadora la descargamos y abrimos WhatsApp para que la adjuntes.</span><span class="k-phone">WhatsApp y Compartir envían tu postal como imagen. Descargar la guarda en tu teléfono.</span></p>
+        </div>
+      </aside>
+    </div>
+  </div>
+  <!-- phone upright only: one section at a time -->
+  <nav id="tabs" aria-label="Secciones de la postal">
+    <button class="tab" data-tab="fondo"><span>🖼️</span>Fondo</button>
+    <button class="tab" data-tab="decorar"><span>🎄</span>Decorar</button>
+    <button class="tab" data-tab="foto"><span>📷</span>Foto</button>
+    <button class="tab" data-tab="msg"><span>✍️</span>Mensaje</button>
+    <button class="tab" data-tab="enviar"><span>📤</span>Enviar</button>
+  </nav>
+</section>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =====================================================================
+     CONTENT — edit freely
+     ===================================================================== */
+  const HERO = 'Mr. Copo';
+
+  const ITEMS = [
+    { id:'arbol', icon:'🎄', color:'#1f8a5a', ribbon:'#f4c430', hover:0,
+      title:'Un árbol lleno de esperanza', q:'Todo comenzó hace siglos, en pleno invierno.',
+      body:"Nuestra historia comienza hace muchos siglos, cuando los inviernos parecían interminables.\nMientras otros árboles perdían sus hojas, los pinos y abetos conservaban su hermoso color verde, recordándoles a las personas que la primavera volvería.\nSiglos después, en tierras alemanas, las familias comenzaron a llevar estos árboles a sus hogares para celebrar la Navidad.\nY así comenzó una tradición que viajaría por todo el mundo.",
+      fact:'Los primeros árboles navideños se adornaban con frutas, dulces y figuras de papel. ¡Muy distintos a los de hoy!' },
+    { id:'esferas', icon:'🔴', color:'#c8102e', ribbon:'#ffffff', hover:45,
+      title:'Pequeñas joyas de Navidad', q:'El árbol comenzó a llenarse de color.',
+      body:"Pero aquellos árboles necesitaban un poquito de color.\nLas familias comenzaron a decorarlos con manzanas, nueces y dulces.\nEn un pequeño pueblo de Alemania llamado Lauscha, los artesanos del vidrio dieron vida a delicados adornos brillantes.\nCon el tiempo, estas pequeñas joyas viajaron de hogar en hogar, llenando los árboles de colores, recuerdos e ilusión.",
+      fact:'En México, Tlalpujahua, Michoacán, es famoso por sus esferas artesanales. Cada una lleva un poquito de tradición.' },
+    { id:'luces', icon:'💡', color:'#f4c430', ribbon:'#c8102e', hover:90,
+      title:'Una luz en la oscuridad', q:'La tradición cruzó fronteras y empezó a brillar.',
+      body:"Poco a poco, la magia del árbol cruzó fronteras.\nEn 1848, una ilustración de la reina Victoria y su familia reunida alrededor de un árbol navideño ayudó a popularizar esta tradición en Gran Bretaña.\nLos árboles, que antes brillaban con pequeñas velas, comenzaron a iluminarse con luces eléctricas.\nY aquella antigua costumbre llegó a encender hogares y plazas de todo el mundo.",
+      fact:'Encender las luces del árbol se convirtió en un momento esperado de la Navidad, en hogares y plazas de muchas ciudades.' },
+    { id:'regalos', icon:'🎁', color:'#2f6fd6', ribbon:'#f4c430', hover:20,
+      title:'El regalo de compartir', q:'Cada familia hizo suyo el árbol.',
+      body:"Pronto, las familias encontraron bajo las ramas del árbol un lugar para guardar pequeñas sorpresas.\nInspiradas por historias de generosidad, como las de San Nicolás y los Reyes Magos, hicieron de los regalos una forma de expresar su cariño.\nPorque algunos de los recuerdos más hermosos de la Navidad nacen cuando compartimos momentos con quienes queremos.",
+      fact:'En México, el árbol comparte las fiestas con los nacimientos, las posadas y los regalos del Día de Reyes.' },
+    { id:'estrella', icon:'⭐', color:'#8a3ed6', ribbon:'#f4c430', hover:70,
+      title:'Una estrella para todos', q:'De una tradición local a un símbolo mundial.',
+      body:"Solo faltaba un último detalle.\nEn lo más alto del árbol, una estrella recordaba la historia de Belén y simbolizaba la esperanza.\nHoy, después de tantos siglos, millones de árboles brillan en diferentes rincones del planeta. Cada uno tiene sus propios colores, historias y tradiciones.",
+      fact:'La magia continúa contigo: coloca la estrella, crea tu postal y comparte la alegría de estas fiestas.' },
+  ];
+
+  // Narration, one file per screen (assets/sound/). The text on screen writes itself at the pace of the voice.
+  const NARRATION = {
+    intro: 'assets/sound/NarracionP1_es.mp3',
+    items: ['assets/sound/NarracionP2_es.mp3', 'assets/sound/NarracionP3_es.mp3', 'assets/sound/NarracionP4_es.mp3', 'assets/sound/NarracionP5_es.mp3', 'assets/sound/NarracionP6_es.mp3'],
+    final: 'assets/sound/NarracionP7_es.mp3',
+  };
+  // When each piece of text is spoken: [seconds, characters typed] pairs, measured from the pauses in each audio.
+  // If an audio is re-recorded, the text falls back to following the audio length evenly.
+  const NARR_SYNC = {"intro":[[0.06,0],[2.03,32],[4.28,32],[6.31,68],[6.87,68],[8.63,98],[8.94,98],[11.0,129],[11.83,129],[15.04,175],[15.44,175],[17.19,204],[17.89,204],[21.7,263],[22.72,263],[27.6,348]],"i1":[[0.26,0],[2.35,45],[2.79,45],[6.02,106],[6.4,106],[9.36,167],[10.32,167],[11.13,187],[11.43,187],[12.41,208],[12.88,208],[17.19,294],[17.99,294],[21.75,367],[23.08,367],[26.41,427]],"i2":[[0.18,0],[4.2,68],[4.97,68],[7.71,122],[8.07,122],[11.96,191],[13.06,191],[13.82,205],[14.18,205],[17.01,256],[17.39,256],[19.07,287],[19.35,287],[20.02,296],[20.33,296],[20.97,305],[22.17,305],[23.01,319],[23.31,319],[25.58,359]],"i3":[[0.15,0],[1.91,38],[2.23,38],[10.26,198],[11.09,198],[11.74,211],[12.03,211],[14.01,251],[14.47,251],[16.94,297],[17.92,297],[22.71,377]],"i4":[[0.15,0],[5.71,100],[6.53,100],[11.01,183],[11.41,183],[14.51,241],[15.59,241],[18.6,300],[19.01,300],[21.96,355]],"i5":[[0.33,0],[3.13,47],[3.88,47],[5.45,71],[5.95,71],[8.32,104],[8.59,104],[10.15,129],[11.02,129],[13.17,160],[13.58,160],[17.12,224],[17.75,224],[19.69,260],[19.97,260],[21.48,285]],"final":[[0.24,0],[4.9,75],[5.89,75],[7.71,105],[8.41,105],[10.77,145],[11.33,145],[12.21,161],[12.61,161],[13.6,179],[13.93,179],[16.01,219],[16.81,219],[17.27,226],[17.66,226],[19.07,253],[19.46,253],[22.25,304],[23.28,304],[24.31,320]]};
+  const MUSIC_SRC = 'assets/sound/musica-loop.m4a';
+  // Text shown while NarracionP7 plays (each \n starts a new line).
+  const FINAL_TEXT = 'Y esta noche, Mr. Copo ha encontrado todo lo necesario para crear el suyo.\nNuestra aventura termina aquí, pero la tuya está a punto de comenzar.\nDecora tu árbol, escribe un deseo y crea una postal para alguien especial.\nQuizá, en algún rincón del mundo, tu mensaje sea el comienzo de un hermoso recuerdo.\n¡Feliz Navidad!';
+
+  const SUGGESTIONS = [
+    'Que esta Navidad llene tu casa de luz, abrazos y momentos que se queden para siempre. ¡Felices fiestas!',
+    'Gracias por un año increíble. Te deseo una Navidad llena de alegría y un Año Nuevo lleno de logros.',
+    'Como las luces del árbol, que brilles en cada momento de este nuevo año. ¡Feliz Navidad!',
+    'Paz, amor y mucho chocolate caliente. ¡Felices fiestas de parte de todo el equipo!',
+  ];
+
+  /* =====================================================================
+     TUNING
+     ===================================================================== */
+  const GRAVITY = 1500;
+  const JUMP_V = 580;          // first jump
+  const AIR_JUMP_V = 500;      // second jump in the air
+  // Difficulty presets — picked on the cover. speed/max in px/s, gap = space
+  // between obstacles, stun = seconds dazed after a crash, hover = gift height multiplier,
+  // giftGap = extra distance before the next gift appears, plat / ice = share of ice platforms
+  // and falling icicles among the obstacles.
+  const DIFFICULTY = {
+    facil:   { label: 'Fácil',   speed: 250, max: 380, gap: [640, 1100], stun: 0.6, hover: 0.5,  giftGap: 1700, plat: .16, ice: .12 },
+    normal:  { label: 'Normal',  speed: 300, max: 470, gap: [400, 760],  stun: 0.9, hover: 1,    giftGap: 2400, plat: .2,  ice: .2 },
+    dificil: { label: 'Difícil', speed: 360, max: 570, gap: [300, 560],  stun: 1.2, hover: 1.25, giftGap: 3100, plat: .22, ice: .28 },
+  };
+  let D = DIFFICULTY.normal;
+
+  /* =====================================================================
+     YOUR GRAPHICS — every file is optional. If a PNG is missing, the game
+     keeps drawing the built-in version, so art can arrive one piece at a time.
+     Snowman sheets: one horizontal strip of square frames (frames = width ÷ height),
+     facing right, feet/sled on the bottom edge, centred.
+     ===================================================================== */
+  const ASSET_FILES = {
+    desliza:  'assets/snowman/snowman-desliza.png',
+    salta:    'assets/snowman/snowman-salta.png',
+    choca:    'assets/snowman/snowman-choca.png',
+    gana:     'assets/snowman/snowman-gana.png',
+    fondo:    'assets/juego/fondo.png',
+    regalo:   'assets/juego/regalo.png',
+    roca:     'assets/juego/roca.png',
+    tronco:   'assets/juego/tronco.png',
+    pfondo1:  'assets/postal/fondo-1.png',
+    pfondo2:  'assets/postal/fondo-2.png',
+    pfondo3:  'assets/postal/fondo-3.png',
+    pfondo4:  'assets/postal/fondo-4.png',
+    pfondo5:  'assets/postal/fondo-5.png',
+    arbol:    'assets/postal/arbol.png',
+    esfera:   'assets/postal/esfera.png',     // white/light grey: gets tinted
+    luces:    'assets/postal/luces.png',      // white/light grey: gets tinted
+    caja:     'assets/postal/regalo-caja.png',// white/light grey: gets tinted
+    mono:     'assets/postal/regalo-mono.png',// bow, keeps its own colour
+    estrella: 'assets/postal/estrella.png',
+  };
+  // Frames per second for each snowman animation; `loop: false` holds the last frame.
+  const ANIM = {
+    desliza: { fps: 10, loop: true },
+    salta:   { fps: 14, loop: false },
+    choca:   { fps: 14, loop: true },
+    gana:    { fps: 10, loop: true },
+  };
+  const SPRITE_H = 130;   // how tall the snowman sprite is drawn in the game (virtual px)
+
+  const A = {};
+  let onAssetLoad = () => {};
+  for (const [k, src] of Object.entries(ASSET_FILES)) {
+    const img = new Image();
+    A[k] = { img, ok: false };
+    img.onload = () => { A[k].ok = true; onAssetLoad(k); };
+    img.src = src;
+  }
+  const has = k => A[k] && A[k].ok;
+  const frames = k => Math.max(1, Math.round(A[k].img.width / A[k].img.height));
+
+  // Draw one frame of a sprite strip, bottom-centred on (x, y), `h` tall.
+  function drawFrame(c, k, t, x, y, h) {
+    const a = ANIM[k] || { fps: 10, loop: true }, im = A[k].img, n = frames(k), cell = im.height;
+    let f = Math.floor(t * a.fps); f = a.loop ? f % n : Math.min(f, n - 1);
+    c.drawImage(im, f * cell, 0, cell, cell, x - h / 2, y - h, h, h);
+  }
+
+  // Colour a white/grey PNG without reading pixels (file:// safe), cached per colour.
+  const tintCache = {};
+  function tinted(k, color) {
+    const key = k + color;
+    if (tintCache[key]) return tintCache[key];
+    const im = A[k].img, o = document.createElement('canvas');
+    o.width = im.width; o.height = im.height;
+    const x = o.getContext('2d');
+    x.drawImage(im, 0, 0);
+    x.globalCompositeOperation = 'multiply'; x.fillStyle = color; x.fillRect(0, 0, o.width, o.height);
+    x.globalCompositeOperation = 'destination-in'; x.drawImage(im, 0, 0);
+    return (tintCache[key] = o);
+  }
+
+  /* =====================================================================
+     DOM
+     ===================================================================== */
+  const $ = s => document.querySelector(s);
+  const cvs = $('#game'), ctx = cvs.getContext('2d');
+  const slotsEl = $('#slots');
+  $('#coverText').textContent = `Era una fría noche de diciembre. La nieve cubría las montañas y las estrellas iluminaban el cielo.\nMientras todos preparaban sus hogares para celebrar la Navidad, ${HERO} se preguntaba algo…\n¿Alguna vez te has preguntado por qué decoramos un árbol cada Navidad?\nAcompáñalo en una aventura para descubrir los secretos de esta maravillosa tradición.`;
+  $('#needsLabel').textContent = `La historia del árbol`;
+  ITEMS.forEach(it => { const d = document.createElement('div'); d.className = 'slot'; d.textContent = it.icon; d.title = it.title; slotsEl.appendChild(d); });
+
+  /* =====================================================================
+     AUDIO (tiny WebAudio blips, no files)
+     ===================================================================== */
+  let actx = null, muted = false;
+  function audio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (actx && actx.state === 'suspended') actx.resume().catch(() => {}); return actx; }
+  function tone(freq, dur, type = 'sine', vol = .15, delay = 0, slideTo = 0) {
+    const a = audio(); if (!a || muted) return;
+    const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .02);
+  }
+  const sfx = {
+    jump: () => tone(420, .18, 'sine', .08, 0, 820),
+    chime: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, .5, 'triangle', .12, i * .09)),
+    thud: () => { tone(140, .25, 'triangle', .22, 0, 60); tone(90, .3, 'sine', .15, .02, 50); },
+    win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .7, 'triangle', .12, i * .12)),
+    click: () => { tone(1318, .09, 'triangle', .05); tone(1976, .12, 'sine', .03, .035); },
+  };
+  // soft bell on every button press (skip the ones that already make their own sound)
+  document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled && b.id !== 'muteBtn') sfx.click(); }, true);
+  $('#muteBtn').addEventListener('click', e => { muted = !muted; e.currentTarget.textContent = muted ? '🔇' : '🔊'; e.currentTarget.blur(); });
+
+  /* =====================================================================
+     VIEW / RESIZE  — virtual units: about 540 tall, at least 720 wide
+     ===================================================================== */
+  let dpr = 1, scale = 1, VW = 960, VH = 540, BASE = 350;
+  // Phones get the app-like layout (see the PHONE block in the CSS).
+  const FORCE_PHONE = /[?&]movil\b/.test(location.search);
+  let isPhone = false;
+  function detectDevice() {
+    isPhone = FORCE_PHONE || (matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600);
+    const portrait = innerHeight > innerWidth, b = document.body.classList;
+    b.toggle('mobile', isPhone); b.toggle('portrait', portrait); b.toggle('landscape', !portrait);
+  }
+  // Android: true full screen while playing (iPhone ignores this; there "Add to Home Screen" does it)
+  function enterFullscreen() {
+    const el = document.documentElement;
+    if (!isPhone || document.fullscreenElement || !el.requestFullscreen || matchMedia('(display-mode: standalone)').matches) return;
+    el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+  }
+  function exitFullscreen() { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); }
+  const buzz = pattern => { if (isPhone && !muted && navigator.vibrate) try { navigator.vibrate(pattern); } catch (e) {} };
+  function resize() {
+    const cw = innerWidth, ch = innerHeight;
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    cvs.width = Math.round(cw * dpr); cvs.height = Math.round(ch * dpr);
+    detectDevice();
+    // portrait (phones held upright): about 520 units wide, so the snowman is big
+    // and there is still room to see what's coming
+    const portrait = ch > cw;
+    scale = portrait ? cw / 520 : Math.min(ch / 540, cw / 720);
+    VW = cw / scale; VH = ch / scale; BASE = VH * (portrait ? 0.6 : 0.64);
+    initFlakes();
+  }
+
+  /* =====================================================================
+     WORLD
+     ===================================================================== */
+  const groundY = x => BASE + 38 * Math.sin(x * 0.0042) + 18 * Math.sin(x * 0.0107 + 1.7) + 8 * Math.sin(x * 0.023 + 0.4);
+  const slopeAt = x => (groundY(x + 3) - groundY(x - 3)) / 6;
+  const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  const S = {};   // game state
+  function resetState(mode) {
+    S.mode = mode;            // 'attract' | 'play' | 'done'
+    S.paused = false;
+    S.t = 0;
+    S.p = { x: 0, y: groundY(0), vy: 0, vx: mode === 'attract' ? 190 : D.speed, ground: true, jumps: 0, angle: 0, stun: 0, anim: 'desliza', animT: 0 };
+    S.obs = [];
+    S.plats = [];
+    S.nextObs = 1300;
+    S.gift = null;
+    S.collected = 0;
+    S.parts = [];
+    S.trail = [];
+    S.shake = 0;
+    S.camX = 0;
+  }
+
+  function spawnGift(ahead) {
+    const it = ITEMS[S.collected];
+    let x = S.p.x + (ahead || VW + D.giftGap);
+    // never inside an ice-platform section
+    for (const pl of S.plats) if (x > pl.x0 - 200 && x < pl.x1 + 200) x = pl.x1 + 260;
+    S.gift = { x, idx: S.collected, hover: it.hover * D.hover, t: 0 };
+    // keep obstacles away from the gift
+    S.obs = S.obs.filter(o => Math.abs(o.x - x) > 240);
+  }
+
+  function obstacle(x, type) {
+    if (type === 'ice') return { x, type, w: 26, h: 44, hit: false, seed: Math.random() * 100, state: 'wait', y: -70, vy: 0, wob: 0 };
+    return { x, type, w: type === 'rock' ? 46 : 54, h: type === 'rock' ? 30 : 26, hit: false, seed: Math.random() * 100 };
+  }
+  const platAt = x => S.plats.find(pl => x >= pl.x0 && x <= pl.x1);
+
+  function spawnObstacles() {
+    if (S.mode !== 'play') return;
+    while (S.nextObs < S.p.x + VW + 300) {
+      let x = S.nextObs;
+      if (S.gift && Math.abs(S.gift.x - x) < 240) x = S.gift.x + 260;
+      const r = Math.random();
+      if (r < D.plat && !(S.gift && S.gift.x > x - 300 && S.gift.x < x + 700)) {
+        // ice platform with two obstacles underneath: ride over them
+        // flat slab: ~85px over the snow where you jump on (one jump reaches 112px), and always above the snow under it
+        const len = rand(300, 420), x0 = x, x1 = x + len, g0 = groundY(x0);
+        let minG = Infinity; for (let k = x0; k <= x1; k += 12) minG = Math.min(minG, groundY(k));
+        const top = Math.min(g0 - rand(72, 90), minG - 48);
+        if (g0 - top > 100) { S.obs.push(obstacle(x, 'rock')); S.nextObs = x + rand(D.gap[0], D.gap[1]); continue; }   // hill too steep here: no slab
+        S.plats.push({ x0, x1, y: top, seed: Math.random() * 100 });
+        [.33, .7].forEach(f => { const t = Math.random() < .5 ? 'rock' : 'log'; S.obs.push(obstacle(x0 + len * f, t)); });
+        S.nextObs = x1 + rand(D.gap[0], D.gap[1]);
+        continue;
+      }
+      S.obs.push(obstacle(x, r < D.plat + D.ice ? 'ice' : Math.random() < 0.55 ? 'rock' : 'log'));
+      S.nextObs = x + rand(D.gap[0], D.gap[1]);
+    }
+    S.obs = S.obs.filter(o => o.x > S.p.x - VW);
+    S.plats = S.plats.filter(pl => pl.x1 > S.p.x - VW);
+  }
+
+  /* =====================================================================
+     INPUT
+     ===================================================================== */
+  function jump() {
+    const p = S.p;
+    if (S.mode !== 'play' || S.paused || p.stun > 0) return;
+    if (p.ground) { p.vy = -JUMP_V; p.ground = false; p.plat = null; p.jumps = 1; sfx.jump(); burst(p.x - 20, p.y, 8, '#ffffff'); }
+    else if (p.jumps < 2) { p.vy = -AIR_JUMP_V; p.jumps = 2; sfx.jump(); burst(p.x - 10, p.y - 20, 6, '#dff0ff'); }
+  }
+  addEventListener('keydown', e => {
+    if (e.target.matches && e.target.matches('input,textarea')) return;
+    const open = ['info', 'final'].find(id => $('#' + id).classList.contains('open'));
+    if (open) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ({ info: closeInfo, final: closeFinal })[open](); } return; }
+    if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+      if (S.mode === 'play') { e.preventDefault(); jump(); }
+    }
+  });
+  cvs.addEventListener('pointerdown', e => { e.preventDefault(); audio(); jump(); });
+  cvs.addEventListener('contextmenu', e => e.preventDefault());
+
+  /* =====================================================================
+     PARTICLES
+     ===================================================================== */
+  function burst(x, y, n, color, power = 1) {
+    for (let i = 0; i < n; i++) S.parts.push({ x, y, vx: rand(-160, 60) * power, vy: rand(-220, -40) * power, life: 0, max: rand(.4, .8), color, r: rand(2, 4.5) });
+  }
+  function sparkle(x, y) {
+    const cols = ['#f4c430', '#ffffff', '#ff6b81', '#7ee0a8'];
+    for (let i = 0; i < 34; i++) { const a = Math.random() * Math.PI * 2, s = rand(80, 300); S.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0, max: rand(.5, 1.1), color: cols[i % 4], r: rand(2, 5), star: true }); }
+  }
+
+  let flakes = [];
+  function initFlakes() {
+    const n = Math.round(VW * VH / 4200);
+    flakes = Array.from({ length: n }, () => ({ x: Math.random() * VW, y: Math.random() * VH, r: rand(.8, 2.8), s: rand(20, 60), d: Math.random() * 6 }));
+  }
+
+  /* =====================================================================
+     UPDATE
+     ===================================================================== */
+  function update(dt) {
+    S.t += dt;
+    const p = S.p;
+
+    // speed
+    if (p.stun > 0) {
+      p.stun -= dt;
+      p.vx += (140 - p.vx) * Math.min(1, dt * 4);
+    } else {
+      const downhill = slopeAt(p.x) * 160;
+      const target = S.mode === 'attract' ? 190 : Math.min(D.max, D.speed + S.collected * 25 + downhill);
+      p.vx += (target - p.vx) * Math.min(1, dt * 1.4);
+    }
+    p.x += p.vx * dt;
+
+    // vertical
+    if (p.ground && p.plat && (p.x > p.plat.x1 || p.x < p.plat.x0)) { p.plat = null; p.ground = false; p.vy = 0; p.jumps = 1; }   // slid off the end
+    if (p.ground) {
+      if (p.plat) { p.y = p.plat.y; p.angle += (0 - p.angle) * Math.min(1, dt * 10); S.trail.push(null); if (Math.random() < dt * 20) burst(p.x - 40, p.y, 1, '#e6f6ff', .5); }
+      else {
+        p.y = groundY(p.x);
+        p.angle = Math.atan(slopeAt(p.x));
+        if (Math.random() < dt * 30) burst(p.x - 40, p.y, 1, '#ffffff', .6);
+        S.trail.push({ x: p.x - 30, y: groundY(p.x - 30) });
+      }
+    } else {
+      const prevY = p.y;
+      p.vy += GRAVITY * dt;
+      p.y += p.vy * dt;
+      p.angle += (Math.max(-.5, Math.min(.5, p.vy / 1400)) - p.angle) * Math.min(1, dt * 6);
+      S.trail.push(null);
+      const pl = p.stun > 0 ? null : platAt(p.x), gy = groundY(p.x);
+      if (pl && p.vy >= 0 && prevY <= pl.y + 4 && p.y >= pl.y) { p.y = pl.y; p.vy = 0; p.ground = true; p.plat = pl; p.jumps = 0; burst(p.x - 10, pl.y, 8, '#dff3ff', .8); }
+      else if (p.y >= gy) { p.y = gy; p.vy = 0; p.ground = true; p.plat = null; p.jumps = 0; burst(p.x - 10, gy, 10, '#ffffff', .9); }
+    }
+    if (S.trail.length > 260) S.trail.splice(0, S.trail.length - 260);
+
+    // which snowman animation is playing
+    const anim = p.stun > 0 ? 'choca' : p.ground ? 'desliza' : 'salta';
+    if (anim !== p.anim || (anim === 'salta' && p.vy < -AIR_JUMP_V + 40 && p.animT > .15)) { p.anim = anim; p.animT = 0; }
+    p.animT += dt;
+
+    // obstacles
+    spawnObstacles();
+    for (const o of S.obs) {
+      if (o.type === 'ice' && o.state !== 'stuck') {
+        const gy = groundY(o.x);
+        if (o.state === 'wait' && o.x - p.x < Math.max(260, p.vx * 1.25)) { o.state = 'shake'; o.wob = 0; o.y = 6; }
+        else if (o.state === 'shake') { o.wob += dt; if (o.wob > .45) o.state = 'fall'; }
+        else if (o.state === 'fall') {
+          o.vy += 1900 * dt; o.y += o.vy * dt;
+          const tip = o.y + 62;
+          if (!o.hit && p.stun <= 0 && Math.abs(o.x - p.x) < 26 && tip > p.y - 105 && o.y < p.y) {
+            o.hit = true; p.stun = D.stun; p.vy = Math.min(p.vy, -160); p.ground = false; p.plat = null; p.jumps = 2;
+            S.shake = .35; sfx.thud(); buzz(70); burst(o.x, p.y - 80, 22, '#cdeeff', 1.3); toast('¡Una estalactita de hielo!');
+          }
+          if (tip >= gy + 10) { o.state = 'stuck'; o.y = gy + 10 - 62; S.shake = Math.max(S.shake, .12); burst(o.x, gy, 16, '#dff3ff', 1); sfx.thud(); }
+        }
+        continue;
+      }
+      if (o.hit || p.stun > 0) continue;
+      const top = groundY(o.x) - o.h;
+      if (Math.abs(o.x - p.x) < o.w / 2 + 24 && p.y > top + 8) {
+        o.hit = true; p.stun = D.stun; p.vy = Math.min(p.vy, -200); p.ground = false; p.jumps = 2;
+        p.plat = null;
+        S.shake = .35; sfx.thud(); buzz(70); burst(o.x, top, 18, { rock: '#9aa7b8', log: '#8a5a33', ice: '#cdeeff' }[o.type], 1.2); burst(o.x, top, 14, '#ffffff', 1.2);
+        toast({ rock: '¡Auch, una roca!', log: '¡Cuidado con los troncos!', ice: '¡Hielo en el camino!' }[o.type]);
+      }
+    }
+
+    // gift
+    const g = S.gift;
+    if (g && S.mode === 'play') {
+      g.t += dt;
+      const gx = g.x, gy = groundY(g.x) - 60 - g.hover + Math.sin(g.t * 3) * 6;
+      const px = p.x, py = p.y - 50;
+      if (Math.hypot(gx - px, gy - py) < 52) collect(gx, gy);
+      else if (g.x < p.x - 90) { spawnGift(VW + 400); toast('¡Se escapó! Ahí viene otro 🎁'); }
+    }
+
+    // particles
+    for (const q of S.parts) { q.life += dt; q.vy += 600 * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
+    S.parts = S.parts.filter(q => q.life < q.max);
+
+    // camera
+    const tall = VH > VW;
+    S.camX = p.x - VW * (S.mode === 'attract' ? (tall ? 0.5 : 0.68) : (tall ? 0.22 : 0.3));
+    if (S.shake > 0) S.shake -= dt;
+  }
+
+  function updateFlakes(dt) {
+    const vx = S.p ? S.p.vx : 0;
+    for (const f of flakes) {
+      f.y += f.s * dt; f.x += (Math.sin(S.t + f.d) * 12 - vx * 0.12 * f.r / 2.8) * dt;
+      if (f.y > VH) { f.y = -4; f.x = Math.random() * VW; }
+      if (f.x < -5) f.x = VW + 5; if (f.x > VW + 5) f.x = -5;
+    }
+  }
+
+  /* =====================================================================
+     COLLECT / POPUP / FLOW
+     ===================================================================== */
+  function collect(x, y) {
+    const it = ITEMS[S.gift.idx];
+    sparkle(x, y); sfx.chime(); buzz([25, 40, 25]);
+    S.gift = null; S.collected++;
+    slotsEl.children[S.collected - 1].classList.add('won');
+    setTimeout(() => openInfo(it, S.collected), 350);
+  }
+
+  function openInfo(it, n) {
+    S.paused = true;
+    $('#infoIcon').textContent = it.icon;
+    $('#infoStep').textContent = `Capítulo ${n} de ${ITEMS.length}`;
+    $('#infoTitle').textContent = it.title;
+    $('#infoQ').textContent = it.q;
+    narrate($('#infoBody'), it.body, NARRATION.items[n - 1], null, NARR_SYNC['i' + n]);
+    music.level('popup');
+    $('#infoFact').textContent = it.fact;
+    $('#infoBtn').textContent = n === ITEMS.length ? '¡Coronar el árbol! ⭐' : '¡Sigamos la aventura!';
+    $('#info').classList.add('open');
+    setTimeout(() => $('#infoBtn').focus(), 50);
+  }
+
+  function closeInfo() {
+    stopNarration();
+    $('#info').classList.remove('open');
+    last = performance.now();
+    music.level('game');
+    if (S.collected >= ITEMS.length) return finish();
+    S.paused = false;
+    spawnGift();
+  }
+  $('#infoBtn').addEventListener('click', closeInfo);
+
+  /* =====================================================================
+     NARRATION — one <audio> reused for every screen (so phones allow it after
+     the first tap). The text is typed in step with the voice; with the voice
+     off it types on its own. Tap the text to show it all at once.
+     ===================================================================== */
+  const narr = new Audio(); narr.preload = 'auto'; narr.volume = 1;
+  // the voice is boosted past the browser's 100% through a gain + limiter, once sound is unlocked.
+  // (Only when the game is served from a website: a local file can't be routed this way.)
+  let narrBoosted = false;
+  function boostNarration() {
+    if (narrBoosted || location.protocol === 'file:') return;
+    const a = audio(); if (!a || a.state !== 'running') return;
+    try {
+      const src = a.createMediaElementSource(narr), g = a.createGain(), lim = a.createDynamicsCompressor();
+      g.gain.value = 1.7; lim.threshold.value = -6; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .15;
+      src.connect(g).connect(lim).connect(a.destination); narrBoosted = true;
+    } catch (e) {}
+  }
+
+  /* MUSIC — one looping track; its volume follows the screen (louder on the cover,
+     soft while riding, softer under a narrated popup). Browsers start it on the first tap. */
+  const music = (() => {
+    const el = new Audio(MUSIC_SRC); el.loop = true; el.preload = 'auto';
+    const LEVEL = { cover: .18, story: .11, game: .06, popup: .04, final: .09, postal: .14 };
+    let on = localStorage.getItem('musica') !== 'off', target = LEVEL.cover, vol = 0, gain = null, raf = 0;
+    // iPhone ignores audio.volume, so there the track goes through a gain node (works when served, not from a local file)
+    const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    function apply() { if (gain) gain.gain.value = vol; else el.volume = vol; }
+    function fade() {
+      vol += (target - vol) * .08; if (Math.abs(target - vol) < .004) vol = target;
+      apply(); raf = vol !== target ? requestAnimationFrame(fade) : 0;
+    }
+    function level(k) { target = LEVEL[k] ?? target; if (!raf) raf = requestAnimationFrame(fade); }
+    function start() {
+      if (!on) return;
+      if (iOS && !gain && location.protocol !== 'file:') { const a = audio(); if (a) { try { const n = a.createMediaElementSource(el); gain = a.createGain(); n.connect(gain).connect(a.destination); } catch (e) {} } }
+      apply(); el.play().then(() => level(), () => {});
+    }
+    function button() { const b = $('#musicBtn'); b.classList.toggle('off', !on); b.title = on ? 'Detener la música' : 'Poner música'; }
+    $('#musicBtn').addEventListener('click', e => {
+      on = !on; localStorage.setItem('musica', on ? 'on' : 'off'); button(); e.currentTarget.blur();
+      if (on) start(); else el.pause();
+    });
+    button();
+    // first tap anywhere starts the music
+    const kick = () => { start(); window.removeEventListener('pointerdown', kick, true); window.removeEventListener('keydown', kick, true); };
+    window.addEventListener('pointerdown', kick, true); window.addEventListener('keydown', kick, true);
+    return { start, level };
+  })();
+  let narrOn = localStorage.getItem('narracion') !== 'off', typing = null;
+  function narrButtons() { document.querySelectorAll('.narr-btn').forEach(b => { b.textContent = narrOn ? '🔊 Voz' : '🔇 Voz'; b.classList.toggle('off', !narrOn); b.title = narrOn ? 'Silenciar la narración' : 'Activar la narración'; }); }
+  narrButtons();
+  document.querySelectorAll('.narr-btn').forEach(b => b.addEventListener('click', e => {
+    narrOn = !narrOn; localStorage.setItem('narracion', narrOn ? 'on' : 'off'); narrButtons(); e.currentTarget.blur();
+    if (!narrOn) narr.pause();
+    else if (typing && typing.n < typing.text.length && typing.src) {
+      if (narr.src.indexOf(typing.src.split('/').pop()) < 0) narr.src = typing.src;
+      const go = () => { if (narr.duration) narr.currentTime = narr.duration * typing.n / typing.text.length; narr.play().catch(() => {}); };
+      narr.readyState >= 1 ? go() : narr.addEventListener('loadedmetadata', go, { once: true });
+    }
+  }));
+  function syncAt(keys, t) {
+    if (t <= keys[0][0]) return 0;
+    for (let i = 1; i < keys.length; i++) if (t < keys[i][0]) { const [t0, c0] = keys[i - 1], [t1, c1] = keys[i]; return c0 + (c1 - c0) * (t - t0) / (t1 - t0); }
+    return keys[keys.length - 1][1];
+  }
+  function narrate(el, text, src, onDone, sync) {
+    stopNarration();
+    el.innerHTML = '<span class="typed"></span><span class="untyped"></span>';
+    el.classList.add('typing');
+    typing = { el, text, src, typed: el.firstChild, rest: el.lastChild, n: 0, last: performance.now(), wait: 0, onDone, sync: sync && sync[sync.length - 1][1] === text.length ? sync : null };
+    el.onclick = () => { if (typing && typing.el === el) typing.n = text.length; };
+    showTyped();
+    boostNarration();
+    if (narrOn && src) { narr.src = src; narr.currentTime = 0; return narr.play().then(() => true, () => { if (typing) typing.wait = 99; return false; }).finally(() => requestAnimationFrame(typeStep)); }
+    requestAnimationFrame(typeStep);
+  }
+  function showTyped() { const t = typing, k = Math.floor(t.n); t.typed.textContent = t.text.slice(0, k); t.rest.textContent = t.text.slice(k); }
+  function typeStep(ts) {
+    const t = typing; if (!t) return;
+    const dt = Math.min(.1, (ts - t.last) / 1000); t.last = ts;
+    const len = t.text.length;
+    if (narrOn && t.src && !narr.ended && t.wait < 1.5) {
+      if (!narr.paused && narr.duration > 0) t.n = Math.max(t.n, Math.min(len, t.sync ? syncAt(t.sync, narr.currentTime) : len * narr.currentTime / (narr.duration * .96)));
+      else t.wait += dt;                                   // still loading: hold
+    } else if (narrOn && narr.ended) t.n = len;
+    else t.n = Math.min(len, t.n + 55 * dt);               // voice off: type on its own
+    showTyped();
+    if (t.n < len) requestAnimationFrame(typeStep);
+    else { t.el.classList.remove('typing'); typing = null; if (t.onDone) t.onDone(); }
+  }
+  function stopNarration() { narr.pause(); if (typing) typing.el.classList.remove('typing'); typing = null; }
+
+  // ---- intro: the story is narrated on the cover; level + start appear when it ends ----
+  const coverReady = () => { $('#cover').classList.add('ready'); music.level('cover'); };
+  function tellStory() {
+    music.level('story'); music.start();
+    const el = $('#coverText'), text = el.dataset.text;
+    return narrate(el, text, NARRATION.intro, coverReady, NARR_SYNC.intro);
+  }
+  function startStory() {
+    const el = $('#coverText');
+    el.dataset.text = el.textContent;
+    if (!narrOn) { $('.story-bar').style.display = 'none'; tellStory(); return; }
+    // browsers only allow sound after a tap: try anyway, else wait for "Escuchar el cuento"
+    const p = tellStory();
+    if (p) p.then(ok => {
+      if (ok) $('.story-bar').style.display = 'none';
+      else { stopNarration(); el.innerHTML = '<span class="untyped"></span>'; el.firstChild.textContent = el.dataset.text; }
+    });
+  }
+  $('#storyBtn').addEventListener('click', () => {
+    audio(); $('.story-bar').style.display = 'none';
+    if (!narrOn) { narrOn = true; localStorage.setItem('narracion', 'on'); narrButtons(); }
+    tellStory();
+  });
+  $('#skipBtn').addEventListener('click', () => { stopNarration(); $('#coverText').textContent = $('#coverText').dataset.text; coverReady(); });
+
+  // ---- ending: Mr. Copo beside his finished tree, narrated ----
+  const fc = $('#finalScene').getContext('2d'), FW = 1200, FH = 660, FOFF = 250;
+  let finalList = [], finalT0 = 0, finalRaf = 0;
+  function finalLayout() {
+    const t0 = now() + .2, t = { type: 'arbol', x: 470, y: FGROUND, s: 1, anim: { kind: 'grow', t0, dur: 1.4 } }, sh = treeShape(t), list = [t];
+    for (let i = 0; i < 4; i++) {
+      const y = sh.top + sh.h * (.25 + i * .17), half = (y - sh.top) * .58;
+      list.push({ type: 'luces', x: t.x, y, s: half * 2 / 240, color: 'multi', anim: { kind: 'reveal', t0: t0 + 1.2 + i * .3, dur: .8 } });
+    }
+    const placed = [];
+    for (let i = 0; i < 12; i++) {
+      let x = t.x, y = sh.bottom - 60, best = -1;
+      for (let k = 0; k < 50; k++) {
+        const yy = sh.top + (.24 + Math.random() * .7) * (sh.bottom - sh.top), xx = t.x + (Math.random() * 2 - 1) * sh.half(yy) * .8;
+        const d = Math.min(999, ...placed.map(p => Math.hypot(p.x - xx, p.y - yy)));
+        if (d > best) { x = xx; y = yy; best = d; }
+      }
+      placed.push({ x, y });
+      list.push({ type: 'esfera', x, y, s: .7 + Math.random() * .35, color: PALETTE[[0, 1, 2, 3, 5][i % 5]], anim: { kind: 'drop', from: -60, t0: t0 + 2.2 + i * .1, dur: .9 } });
+    }
+    list.push({ type: 'estrella', x: t.x, y: sh.top - 4, s: 1, anim: { kind: 'spin', from: -120, t0: t0 + 3.6, dur: 1.1 } });
+    [[-110, 52, '#c8102e'], [95, 44, '#2f6fd6'], [-40, 36, '#8a3ed6'], [150, 30, '#f4c430']].forEach(([o, sz, col], i) =>
+      list.push({ type: 'regalo', x: t.x + o, y: FGROUND, s: sz / 56, color: col, anim: { kind: 'drop', from: -80, t0: t0 + 4.2 + i * .2, dur: 1 } }));
+    sparkles(t.x, sh.top, { n: 24, delay: 4.5 - (now() - t0 + .2), power: 1.2 });
+    return list;
+  }
+  function drawFinal(dt) {
+    const c = fc, T = THEMES[0];
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    drawBackground(c, T, 1200, 900, 120);
+    c.translate(0, -FOFF);
+    const g = c.createLinearGradient(0, 780, 0, 900); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#d4e4f6');
+    c.fillStyle = g; c.beginPath(); c.moveTo(0, 920);
+    for (let x = 0; x <= FW; x += 10) c.lineTo(x, 805 - 14 * Math.sin(x * .006 + .5) - 7 * Math.sin(x * .019));
+    c.lineTo(FW, 920); c.fill();
+    for (const st of finalList) drawSticker(c, st);
+    // Mr. Copo celebrating next to the tree
+    const t = now() - finalT0, sx = 830, sy = FGROUND + 8;
+    c.save(); c.globalAlpha = .22; c.fillStyle = '#000'; c.beginPath(); c.ellipse(sx, sy + 2, 62, 12, 0, 0, 7); c.fill(); c.restore();
+    if (has('gana')) drawFrame(c, 'gana', t, sx, sy, 300);
+    else { c.save(); c.translate(sx, sy - Math.abs(Math.sin(t * 5)) * 16); c.scale(-1.55, 1.55); drawSnowman(c, t, { sled: false, wave: 1 }); c.restore(); }
+    stepFx(dt); drawFx(c);
+  }
+  function finalLoop(ts) {
+    if (!$('#final').classList.contains('open')) { finalRaf = 0; return; }
+    drawFinal(1 / 60);
+    finalRaf = requestAnimationFrame(finalLoop);
+  }
+  function finish() {
+    S.mode = 'done';
+    S.paused = false;
+    sfx.win();
+    P.fx = []; finalList = finalLayout(); finalT0 = now();
+    $('#final').classList.add('open');
+    narrate($('#finalText'), FINAL_TEXT, NARRATION.final, null, NARR_SYNC.final);
+    music.level('final');
+    if (!finalRaf) finalRaf = requestAnimationFrame(finalLoop);
+    setTimeout(() => $('#finalBtn').focus(), 50);
+  }
+  function closeFinal() {
+    music.level('postal');
+    stopNarration();
+    $('#final').classList.remove('open');
+    P.fx = [];
+    document.body.classList.remove('playing');
+    openPostal();
+  }
+  $('#finalBtn').addEventListener('click', closeFinal);
+
+  let toastTimer = 0;
+  function toast(msg) {
+    const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1400);
+  }
+
+  function startGame() {
+    music.level('game');
+    audio();
+    enterFullscreen();
+    $('#cover').classList.add('hide');
+    $('#postal').classList.remove('open');
+    document.body.classList.add('playing');
+    [...slotsEl.children].forEach(s => s.classList.remove('won'));
+    resetState('play');
+    spawnGift(VW + D.giftGap * .5);
+    const h = $('#hint'); h.classList.add('show'); setTimeout(() => h.classList.remove('show'), 4500);
+    cvs.focus();
+  }
+  const LEVEL_DESC = {
+    facil: 'Más lento, pocos obstáculos y regalos a ras de nieve.',
+    normal: 'El equilibrio perfecto entre paseo y reto.',
+    dificil: 'Más rápido, más rocas y regalos que piden doble salto.',
+  };
+  function setLevel(k) {
+    D = DIFFICULTY[k];
+    [...$('#levelChips').children].forEach(b => b.classList.toggle('on', b.dataset.level === k));
+    $('#levelDesc').textContent = LEVEL_DESC[k];
+  }
+  $('#levelChips').addEventListener('click', e => { const b = e.target.closest('[data-level]'); if (b) setLevel(b.dataset.level); });
+  setLevel('normal');
+  $('#startBtn').addEventListener('click', () => { stopNarration(); startGame(); });
+  $('#againBtn').addEventListener('click', startGame);
+
+  /* =====================================================================
+     DRAWING HELPERS (shared by game and postcard)
+     ===================================================================== */
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+  function drawPine(c, x, base, h, col = '#23574a', snow = true) {
+    const w = h * 0.55;
+    c.fillStyle = '#5b3a24'; c.fillRect(x - h * .05, base - h * .14, h * .1, h * .14);
+    for (let i = 0; i < 3; i++) {
+      const tw = w * (1 - i * .25), ty = base - h * .12 - i * h * .26, th = h * .42;
+      c.fillStyle = col;
+      c.beginPath(); c.moveTo(x - tw / 2, ty); c.lineTo(x + tw / 2, ty); c.lineTo(x, ty - th); c.closePath(); c.fill();
+      if (snow) {
+        c.fillStyle = '#ffffffdd';
+        c.beginPath(); c.moveTo(x - tw * .16, ty - th * .66); c.lineTo(x, ty - th); c.lineTo(x + tw * .16, ty - th * .66);
+        c.quadraticCurveTo(x, ty - th * .58, x - tw * .16, ty - th * .66); c.fill();
+      }
+    }
+  }
+
+  function drawStar(c, x, y, R, r, col, rot = -Math.PI / 2) {
+    c.beginPath();
+    for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5, rad = i % 2 ? r : R; c.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad); }
+    c.closePath(); c.fillStyle = col; c.fill();
+  }
+
+  function drawGiftBox(c, x, y, s, col, rib) {
+    c.save(); c.translate(x, y);
+    c.fillStyle = '#0003'; rr(c, -s / 2 + 3, -s / 2 + 5, s, s, 5); c.fill();
+    c.fillStyle = col; rr(c, -s / 2, -s / 2, s, s, 5); c.fill();
+    c.fillStyle = '#ffffff22'; c.fillRect(-s / 2 + 3, -s / 2 + 3, s * .28, s - 6);
+    c.fillStyle = col; c.globalAlpha = .9; rr(c, -s / 2 - 3, -s / 2 - 2, s + 6, s * .26, 4); c.fill(); c.globalAlpha = 1;
+    c.fillStyle = rib; c.fillRect(-s * .09, -s / 2 - 2, s * .18, s + 2); c.fillRect(-s / 2, -s * .12, s, s * .16);
+    c.strokeStyle = rib; c.lineWidth = s * .09; c.lineCap = 'round';
+    c.beginPath(); c.ellipse(-s * .18, -s / 2 - s * .12, s * .17, s * .1, -.5, 0, Math.PI * 2); c.stroke();
+    c.beginPath(); c.ellipse(s * .18, -s / 2 - s * .12, s * .17, s * .1, .5, 0, Math.PI * 2); c.stroke();
+    c.restore();
+  }
+
+  // Snowman. If `sled` true he sits on a sled; origin = bottom center.
+  function drawSnowman(c, t, opts = {}) {
+    const { sled = true, wave = 0 } = opts;
+    const white = '#ffffff', shade = '#d4e3f5';
+    if (sled) {
+      // runners
+      c.strokeStyle = '#6b1414'; c.lineWidth = 4; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-50, -2); c.lineTo(40, -2); c.quadraticCurveTo(58, -2, 56, -16); c.quadraticCurveTo(54, -24, 46, -20); c.stroke();
+      [-34, -6, 24].forEach(x => { c.beginPath(); c.moveTo(x, -2); c.lineTo(x, -11); c.stroke(); });
+      // deck
+      c.fillStyle = '#d62828'; rr(c, -54, -20, 96, 11, 5); c.fill();
+      c.fillStyle = '#ffffff33'; c.fillRect(-50, -18, 88, 3);
+    }
+    const by = sled ? -42 : -40, br = sled ? 25 : 34;
+    // scarf tail (behind)
+    const neckY = sled ? -66 : -96;
+    c.fillStyle = '#c8102e';
+    c.beginPath(); c.moveTo(-4, neckY);
+    const tw = Math.sin(t * 12) * 5;
+    c.quadraticCurveTo(-26, neckY - 4 + tw, -44, neckY + 2 - tw); c.lineTo(-42, neckY + 12 - tw); c.quadraticCurveTo(-24, neckY + 8 + tw, -4, neckY + 8); c.fill();
+    // standing: extra bottom ball
+    if (!sled) { c.fillStyle = white; c.beginPath(); c.arc(0, -40, 40, 0, Math.PI * 2); c.fill(); c.fillStyle = shade; c.beginPath(); c.arc(8, -32, 30, .2, 2.4); c.fill(); }
+    const midY = sled ? by : -100, midR = sled ? br : 30;
+    // arms
+    c.strokeStyle = '#6b4226'; c.lineWidth = 3.5; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(midR * .6, midY - 4); c.lineTo(midR * .6 + 22, midY - 16 - (sled ? 0 : 6)); c.lineTo(midR * .6 + 30, midY - 14 - (sled ? 0 : 6)); c.stroke();
+    const wv = Math.sin(t * (wave ? 6 : 3)) * (wave ? .35 : .12);
+    c.save(); c.translate(-midR * .6, midY - 4); c.rotate(-0.6 + wv);
+    c.beginPath(); c.moveTo(0, 0); c.lineTo(-28, 0); c.moveTo(-20, 0); c.lineTo(-27, -7); c.stroke(); c.restore();
+    if (sled) { c.strokeStyle = '#7a5a3a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(midR * .6 + 30, midY - 14); c.quadraticCurveTo(48, -20, 54, -18); c.stroke(); }
+    // middle ball
+    c.fillStyle = white; c.beginPath(); c.arc(0, midY, midR, 0, Math.PI * 2); c.fill();
+    c.fillStyle = shade; c.beginPath(); c.arc(6, midY + 6, midR * .8, .2, 2.4); c.fill();
+    c.fillStyle = '#1c2333'; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(midR * .2, midY - midR * .45 + i * midR * .42, 2.6, 0, Math.PI * 2); c.fill(); }
+    // head
+    const hy = sled ? -80 : -150, hr = sled ? 17 : 22;
+    c.fillStyle = white; c.beginPath(); c.arc(2, hy, hr, 0, Math.PI * 2); c.fill();
+    c.fillStyle = shade; c.beginPath(); c.arc(6, hy + 4, hr * .8, .3, 2.2); c.fill();
+    // scarf wrap
+    c.fillStyle = '#c8102e'; rr(c, -hr + 2, hy + hr - 6, hr * 2, 9, 4); c.fill();
+    c.fillStyle = '#8e0b20'; c.fillRect(-hr + 8, hy + hr - 6, 3, 9); c.fillRect(-hr + 18, hy + hr - 6, 3, 9);
+    // face
+    c.fillStyle = '#1c2333'; c.beginPath(); c.arc(4, hy - 4, 2.4, 0, Math.PI * 2); c.arc(12, hy - 4, 2.4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#f28c28'; c.beginPath(); c.moveTo(11, hy + 1); c.lineTo(hr + 16, hy + 4); c.lineTo(11, hy + 6); c.fill();
+    c.strokeStyle = '#1c2333'; c.lineWidth = 1.8; c.beginPath(); c.arc(8, hy + 6, 6, .3, 1.6); c.stroke();
+    // hat
+    c.save(); c.translate(2, hy - hr + 4); c.rotate(-.12);
+    c.fillStyle = '#161a26'; rr(c, -hr - 2, -4, hr * 2 + 4, 6, 3); c.fill();
+    rr(c, -hr + 5, -hr * 1.5 - 4, hr * 2 - 10, hr * 1.5, 3); c.fill();
+    c.fillStyle = '#c8102e'; c.fillRect(-hr + 5, -9, hr * 2 - 10, 5);
+    c.fillStyle = '#1f8a5a'; c.beginPath(); c.arc(hr - 8, -8, 3.5, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+
+  /* =====================================================================
+     GAME RENDER
+     ===================================================================== */
+  function drawIcicle(c, x, y, stuck) {
+    // y = top of the icicle, tip points down 62px below
+    const g = c.createLinearGradient(x - 14, 0, x + 14, 0); g.addColorStop(0, '#9fd6f5'); g.addColorStop(.45, '#f2fbff'); g.addColorStop(1, '#7cc0ea');
+    c.fillStyle = g; c.strokeStyle = '#5aa4d6'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(x - 14, y); c.lineTo(x + 14, y); c.lineTo(x + 6, y + 22); c.lineTo(x + 2, y + 40); c.lineTo(x, y + 62); c.lineTo(x - 3, y + 38); c.lineTo(x - 8, y + 20); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#ffffffcc'; c.beginPath(); c.moveTo(x - 6, y + 4); c.lineTo(x - 2, y + 4); c.lineTo(x - 2, y + 30); c.fill();
+    if (stuck) { c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(x, y + 62 - 10, 16, 6, 0, 0, 7); c.fill(); }
+  }
+  function render() {
+    ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+    let sx = 0, sy = 0;
+    if (S.shake > 0) { sx = rand(-6, 6) * S.shake * 2; sy = rand(-6, 6) * S.shake * 2; }
+    const cam = S.camX;
+
+    ctx.save(); ctx.translate(sx, sy);
+    if (has('fondo')) {
+      // your backdrop: tiled left-to-right, slow parallax
+      const im = A.fondo.img, dh = VH, dw = im.width * VH / im.height;
+      let ox = -((cam * .2) % dw); if (ox > 0) ox -= dw;
+      for (let x = ox; x < VW; x += dw) ctx.drawImage(im, x, 0, dw + 1, dh);
+    } else {
+    // sky
+    const sky = ctx.createLinearGradient(0, 0, 0, VH);
+    sky.addColorStop(0, '#081840'); sky.addColorStop(.45, '#2a4b94'); sky.addColorStop(.75, '#8fb3e3');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, VH);
+    // stars
+    for (let i = 0; i < 70; i++) { const x = hash(i) * VW, y = hash(i + 99) * VH * .4, tw = .5 + .5 * Math.sin(S.t * 2 + i); ctx.fillStyle = `rgba(255,255,255,${.25 + tw * .55})`; ctx.fillRect(x, y, 1.6, 1.6); }
+    // moon
+    const mx = VW * .78, my = VH * .17;
+    const mg = ctx.createRadialGradient(mx, my, 10, mx, my, 110); mg.addColorStop(0, '#fff8dc88'); mg.addColorStop(1, '#fff8dc00');
+    ctx.fillStyle = mg; ctx.fillRect(mx - 110, my - 110, 220, 220);
+    ctx.fillStyle = '#fff6d8'; ctx.beginPath(); ctx.arc(mx, my, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#efe2b6'; ctx.beginPath(); ctx.arc(mx - 10, my - 6, 6, 0, 7); ctx.arc(mx + 9, my + 9, 4, 0, 7); ctx.fill();
+
+    // far mountains
+    const farBase = VH * .52;
+    const fg = ctx.createLinearGradient(0, farBase - 230, 0, farBase + 40);
+    fg.addColorStop(0, '#f2f7ff'); fg.addColorStop(.35, '#b8cbec'); fg.addColorStop(1, '#6d8cc6');
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(0, VH);
+    for (let x = 0; x <= VW + 12; x += 12) { const w = x + cam * .12; ctx.lineTo(x, farBase - (110 + 80 * Math.abs(Math.sin(w * .0035)) + 35 * Math.sin(w * .0091 + 2))); }
+    ctx.lineTo(VW, VH); ctx.fill();
+
+    // mid hills + pines
+    const midRidge = w => VH * .6 - (48 + 28 * Math.sin(w * .006) + 16 * Math.sin(w * .0151 + 1));
+    const mgd = ctx.createLinearGradient(0, VH * .45, 0, VH * .8);
+    mgd.addColorStop(0, '#eef4fd'); mgd.addColorStop(1, '#bcd0ec');
+    ctx.fillStyle = mgd; ctx.beginPath(); ctx.moveTo(0, VH);
+    for (let x = 0; x <= VW + 10; x += 10) ctx.lineTo(x, midRidge(x + cam * .4));
+    ctx.lineTo(VW, VH); ctx.fill();
+    const mc = cam * .4, sp = 95;
+    for (let k = Math.floor(mc / sp) - 1; k < (mc + VW) / sp + 1; k++) {
+      if (hash(k) < .42) continue;
+      const w = k * sp + hash(k + 7) * 50, x = w - mc;
+      drawPine(ctx, x, midRidge(w) + 6, 34 + hash(k + 3) * 34, hash(k + 5) > .5 ? '#2a6655' : '#1f5547');
+    }
+    } // end built-in backdrop
+
+    // ground
+    const gg = ctx.createLinearGradient(0, BASE - 70, 0, VH);
+    gg.addColorStop(0, '#ffffff'); gg.addColorStop(.5, '#e6f0fb'); gg.addColorStop(1, '#c3d7f0');
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.moveTo(-10, VH + 10);
+    for (let x = -10; x <= VW + 10; x += 8) ctx.lineTo(x, groundY(x + cam));
+    ctx.lineTo(VW + 10, VH + 10); ctx.fill();
+    ctx.strokeStyle = '#a9c4e6'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let x = -10; x <= VW + 10; x += 8) { const y = groundY(x + cam) + 9; x === -10 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+    ctx.stroke();
+    // foreground pines (sparse, below the track)
+    for (let k = Math.floor(cam / 420) - 1; k < (cam + VW) / 420 + 1; k++) {
+      if (hash(k + 50) < .5) continue;
+      const w = k * 420 + hash(k + 51) * 200, x = w - cam;
+      drawPine(ctx, x, groundY(w) + 70, 70 + hash(k + 52) * 40, '#1b4d40');
+    }
+
+    // sled trail
+    ctx.strokeStyle = '#a9c4e6'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath();
+    let pen = false;
+    for (const q of S.trail) { if (!q) { pen = false; continue; } const x = q.x - cam; if (!pen) { ctx.moveTo(x, q.y - 1); pen = true; } else ctx.lineTo(x, q.y - 1); }
+    ctx.stroke();
+
+    // ice platforms
+    for (const pl of S.plats) {
+      const x0 = pl.x0 - cam, x1 = pl.x1 - cam, y = pl.y;
+      if (x1 < -40 || x0 > VW + 40) continue;
+      ctx.fillStyle = '#0b1d4a22'; ctx.beginPath(); ctx.ellipse((x0 + x1) / 2, groundY((pl.x0 + pl.x1) / 2) + 2, (x1 - x0) / 2, 7, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#bfe6fb';   // icicles under the slab
+      for (let k = 0, n = Math.floor((x1 - x0) / 26); k < n; k++) { const ix = x0 + 14 + k * 26, ih = 10 + hash(pl.seed + k) * 16; ctx.beginPath(); ctx.moveTo(ix - 6, y + 16); ctx.lineTo(ix + 6, y + 16); ctx.lineTo(ix, y + 16 + ih); ctx.fill(); }
+      const ig = ctx.createLinearGradient(0, y, 0, y + 20); ig.addColorStop(0, '#e9f8ff'); ig.addColorStop(1, '#8fcbef');
+      ctx.fillStyle = ig; rr(ctx, x0, y, x1 - x0, 20, 9); ctx.fill();
+      ctx.strokeStyle = '#6fb2df'; ctx.lineWidth = 2; rr(ctx, x0, y, x1 - x0, 20, 9); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; rr(ctx, x0 + 3, y - 5, x1 - x0 - 6, 9, 5); ctx.fill();
+      ctx.fillStyle = '#ffffffaa'; ctx.fillRect(x0 + 12, y + 7, (x1 - x0) * .3, 3);
+    }
+
+    // obstacles
+    for (const o of S.obs) {
+      if (o.hit && o.type !== 'ice') continue;
+      const x = o.x - cam, y = groundY(o.x);
+      if (x < -80 || x > VW + 80) continue;
+      if (o.type === 'ice') {
+        if (o.state === 'wait' || (o.hit && o.state === 'stuck')) continue;
+        const wob = o.state === 'shake' ? Math.sin(o.wob * 60) * 3 : 0;
+        if (o.state !== 'stuck') {      // warning shadow on the snow, grows as it falls
+          const k = o.state === 'shake' ? .35 : Math.min(1, .35 + (o.y + 70) / (y + 70) * .65);
+          ctx.fillStyle = `rgba(30,80,160,${.18 + k * .2})`; ctx.beginPath(); ctx.ellipse(x, y + 3, 18 * k + 4, 5, 0, 0, 7); ctx.fill();
+        }
+        drawIcicle(ctx, x + wob, o.y, o.state === 'stuck');
+        continue;
+      }
+      const ok = o.type === 'rock' ? 'roca' : 'tronco';
+      if (has(ok)) { const im = A[ok].img, w = o.w * 1.25, h = w * im.height / im.width; ctx.drawImage(im, x - w / 2, y - h + 4, w, h); continue; }
+      if (o.type === 'rock') {
+        ctx.fillStyle = '#6f7d92'; ctx.beginPath(); ctx.moveTo(x - o.w / 2, y + 4); ctx.quadraticCurveTo(x - o.w / 2, y - o.h, x - 4, y - o.h); ctx.quadraticCurveTo(x + o.w / 2, y - o.h + 2, x + o.w / 2, y + 4); ctx.fill();
+        ctx.fillStyle = '#8796ab'; ctx.beginPath(); ctx.ellipse(x - 8, y - o.h * .55, 9, 6, -.4, 0, 7); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x - 3, y - o.h + 3, o.w * .32, 6, 0, 0, 7); ctx.fill();
+      } else {
+        ctx.fillStyle = '#7a4b2a'; rr(ctx, x - o.w / 2, y - o.h, o.w, o.h, o.h / 2); ctx.fill();
+        ctx.fillStyle = '#c99a6a'; ctx.beginPath(); ctx.ellipse(x + o.w / 2 - 6, y - o.h / 2, 7, o.h / 2 - 1, 0, 0, 7); ctx.fill();
+        ctx.strokeStyle = '#8a5a33'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x + o.w / 2 - 6, y - o.h / 2, 3.5, o.h / 4, 0, 0, 7); ctx.stroke();
+        ctx.fillStyle = '#fff'; rr(ctx, x - o.w / 2 + 4, y - o.h - 4, o.w - 14, 8, 4); ctx.fill();
+      }
+    }
+
+    // gift
+    if (S.gift) {
+      const g = S.gift, it = ITEMS[g.idx], x = g.x - cam, y = groundY(g.x) - 60 - g.hover + Math.sin(g.t * 3) * 6;
+      const glow = ctx.createRadialGradient(x, y, 4, x, y, 54);
+      glow.addColorStop(0, `rgba(255,236,150,${.55 + .2 * Math.sin(g.t * 5)})`); glow.addColorStop(1, 'rgba(255,236,150,0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, 54, 0, 7); ctx.fill();
+      if (has('regalo')) { const im = A.regalo.img, w = 46, h = w * im.height / im.width; ctx.drawImage(im, x - w / 2, y - h / 2, w, h); }
+      else drawGiftBox(ctx, x, y, 34, it.color, it.ribbon);
+      // arrow pointer when gift is off-screen to the right
+      if (x > VW - 20) { ctx.fillStyle = '#f4c430'; ctx.beginPath(); ctx.moveTo(VW - 14, y); ctx.lineTo(VW - 32, y - 12); ctx.lineTo(VW - 32, y + 12); ctx.fill(); }
+    }
+
+    // player
+    const p = S.p;
+    ctx.save();
+    ctx.translate(p.x - cam, p.y);
+    if (has(p.anim)) {
+      ctx.rotate(p.angle);
+      drawFrame(ctx, p.anim, p.animT, 0, 2, SPRITE_H);
+    } else {
+      ctx.rotate(p.angle + (p.stun > 0 ? Math.sin(p.stun * 28) * .35 : 0));
+      if (p.stun > 0 && Math.floor(p.stun * 14) % 2) ctx.globalAlpha = .6;
+      drawSnowman(ctx, S.t);
+    }
+    ctx.restore();
+
+    // particles
+    for (const q of S.parts) {
+      const a = 1 - q.life / q.max; ctx.globalAlpha = Math.max(0, a);
+      if (q.star) drawStar(ctx, q.x - cam, q.y, q.r * 1.6, q.r * .7, q.color);
+      else { ctx.fillStyle = q.color; ctx.beginPath(); ctx.arc(q.x - cam, q.y, q.r, 0, 7); ctx.fill(); }
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    // falling snow (screen space)
+    ctx.fillStyle = '#ffffff';
+    for (const f of flakes) { ctx.globalAlpha = .45 + f.r / 6; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
+
+  /* =====================================================================
+     LOOP
+     ===================================================================== */
+  let last = performance.now();
+  function tick(ts) {
+    const dt = Math.min(.033, Math.max(0, (ts - last) / 1000)); last = ts;
+    if (!$('#postal').classList.contains('open')) {
+      if (!S.paused && S.mode !== 'done') update(dt);
+      else if (S.mode === 'done') { S.t += dt; for (const q of S.parts) { q.life += dt; q.vy += 600 * dt; q.x += q.vx * dt; q.y += q.vy * dt; } S.parts = S.parts.filter(q => q.life < q.max); }
+      updateFlakes(S.paused ? dt * .3 : dt);
+      render();
+    }
+    requestAnimationFrame(tick);
+  }
+
+  /* =====================================================================
+     POSTCARD
+     ===================================================================== */
+  const card = $('#card'), cc = card.getContext('2d');
+  // Two formats: the classic landscape card and a 9:16 Instagram Story.
+  // Every position on the card comes from here, so both formats share the same code.
+  const LAYOUTS = {
+    h: { w: 1200, h: 900, ground: 830, k: 1, tY1: 58, tY2: 162, tSize: 128, glowY: 120, msgTop: 230, msgBot: 640, msgBotPhoto: 360, msgBotLogo: 600, maxW: 560,
+         photo: { x: 600, y: 520 }, logo: { x: 600, y: 750 }, copoX: 1010, treeX: 230, hang: [[70, 330], [870, 1130]], hangY: [150, 430], starY: [140, 330], garlandX: [200, 1000, 600], snowTop: 792 },
+    v: { w: 1080, h: 1920, ground: 1760, k: 1.35, tY1: 130, tY2: 300, tSize: 150, glowY: 230, msgTop: 400, msgBot: 1060, msgBotPhoto: 600, msgBotLogo: 960, maxW: 640,
+         photo: { x: 540, y: 900 }, logo: { x: 540, y: 1120 }, copoX: 835, treeX: 300, hang: [[80, 300], [780, 1000]], hangY: [420, 820], starY: [420, 720], garlandX: [250, 830, 540], snowTop: 1716 },
+  };
+  let FMT = 'h', LAY = LAYOUTS.h, CW = LAY.w, CH = LAY.h;
+
+  // Five backgrounds: plain colours for now. Drop assets/postal/fondo-N.png in and it replaces the colour.
+  const THEMES = [
+    { name: 'Noche',  file: 'pfondo1', sky: ['#081a4d', '#2052b0'], glow: '#9cc2ff', title: '#f4c430', text: '#ffffff', shadow: '#06102b', swatch: '#123a8a' },
+    { name: 'Rojo',   file: 'pfondo2', sky: ['#5a0715', '#c8102e'], glow: '#ff9a9a', title: '#ffe08a', text: '#ffffff', shadow: '#3d0610', swatch: '#c8102e' },
+    { name: 'Verde',  file: 'pfondo3', sky: ['#05261a', '#1f7a50'], glow: '#9be6b9', title: '#ffe08a', text: '#ffffff', shadow: '#04170f', swatch: '#1f7a50' },
+    { name: 'Dorado', file: 'pfondo4', sky: ['#e2b866', '#fff7e4'], glow: '#ffffff', title: '#b30d27', text: '#3a2a10', shadow: '#ffffff', swatch: '#f1d79a', light: true },
+    { name: 'Hielo',  file: 'pfondo5', sky: ['#86b6e6', '#f2f9ff'], glow: '#ffffff', title: '#1d3a7a', text: '#10213f', shadow: '#ffffff', swatch: '#bcdcf7', light: true },
+  ];
+  const PALETTE = ['#c8102e', '#f4c430', '#2f6fd6', '#e3e8f0', '#1f8a5a', '#8a3ed6', '#ff6b9d'];
+  let GROUND = LAY.ground;   // where the snowman, the tree and the gifts stand (changes with the format)
+  const FGROUND = 830;      // ground line of the ending scene
+  // Things on the card. w/h = size at scale 1; anchor 'bottom' stands on the ground.
+  const STICKERS = {
+    arbol:    { label: 'Árbol',    w: 350, h: 560, anchor: 'bottom' },
+    estrella: { label: 'Estrella', w: 84,  h: 84,  anchor: 'center' },
+    esfera:   { label: 'Esfera',   w: 40,  h: 48,  anchor: 'center', color: '#c8102e' },
+    luces:    { label: 'Luces',    w: 240, h: 60,  anchor: 'center', color: 'multi', multi: true },
+    regalo:   { label: 'Regalo',   w: 66,  h: 80,  anchor: 'bottom', color: '#2f6fd6' },
+    copo:     { label: HERO,       w: 150, h: 300, anchor: 'bottom' },
+  };
+  // Buttons in "Decorar"
+  const DECO = [
+    { k: 'arbol',    icon: '🎄', label: 'Árbol' },
+    { k: 'estrella', icon: '⭐', label: 'Estrella' },
+    { k: 'esfera',   icon: '🔴', label: 'Esferas' },
+    { k: 'luces',    icon: '💡', label: 'Luces' },
+    { k: 'regalo',   icon: '🎁', label: 'Regalo' },
+    { k: 'nieve',    icon: '❄️', label: 'Nieve' },
+  ];
+  const TIP = '1. Elige tu fondo · 2. Decora · Arrastra los adornos o tu foto para acomodarlos';
+  const P = { theme: 0, mode: 'photo', img: null, imgPos: null, imgSel: false, imgRot: null, imgK: 1, msg: '', sign: '', msgMode: 'write', stickers: null, sel: -1, snow: false, snowT0: 0, fx: [] };
+  const startLayout = () => [{ type: 'copo', x: LAY.copoX, y: GROUND + 8, s: LAY.k }];   // the snowman is always there
+
+  /* ---- animation helpers ---- */
+  const now = () => performance.now() / 1000;
+  let FINAL = false;   // true while rendering the image to share: everything at rest
+  const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
+  const easeOutBack = x => 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2);
+  const easeOutElastic = x => x <= 0 ? 0 : x >= 1 ? 1 : Math.pow(2, -10 * x) * Math.sin((x * 10 - .75) * (2 * Math.PI) / 3) + 1;
+  const easeOutBounce = x => { const n = 7.5625, d = 2.75; if (x < 1 / d) return n * x * x; if (x < 2 / d) return n * (x -= 1.5 / d) * x + .75; if (x < 2.5 / d) return n * (x -= 2.25 / d) * x + .9375; return n * (x -= 2.625 / d) * x + .984375; };
+
+
+  function wrap(c, text, maxW) {
+    const words = text.trim().split(/\s+/), lines = []; let line = '';
+    for (const w of words) { const test = line ? line + ' ' + w : w; if (c.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test; }
+    if (line) lines.push(line); return lines;
+  }
+
+  function boxOf(st) {
+    const d = STICKERS[st.type], h = d.h * st.s;
+    const w = st.type === 'copo' && has('gana') ? h : d.w * st.s;   // sprite frames are square
+    return { x0: st.x - w / 2, y0: d.anchor === 'bottom' ? st.y - h : st.y - h / 2, w, h };
+  }
+
+  function drawPlainTree(c, x, base, h) {
+    const k = h / 560, w = h * .62;
+    c.fillStyle = '#5b3a24'; c.fillRect(x - 18 * k, base - 50 * k, 36 * k, 50 * k);
+    [[0, 1], [.27, .8], [.52, .6]].forEach(([o, sc], i) => {
+      const tw = w * sc, ty = base - 40 * k - o * h, th = h * .46;
+      c.fillStyle = ['#17603f', '#1c7049', '#228052'][i];
+      c.beginPath(); c.moveTo(x - tw / 2, ty); c.quadraticCurveTo(x, ty + 16 * k, x + tw / 2, ty); c.lineTo(x, ty - th); c.closePath(); c.fill();
+      c.fillStyle = '#ffffffcc'; c.beginPath(); c.moveTo(x - tw / 2, ty); c.quadraticCurveTo(x, ty + 16 * k, x + tw / 2, ty); c.quadraticCurveTo(x, ty + 4 * k, x - tw / 2, ty); c.fill();
+    });
+  }
+
+  // Draw an image fitted inside a box, keeping proportions, bottom- or centre-aligned.
+  function fitImage(c, im, b, bottom) {
+    const r = Math.min(b.w / im.width, b.h / im.height), w = im.width * r, h = im.height * r;
+    c.drawImage(im, b.x0 + (b.w - w) / 2, bottom ? b.y0 + b.h - h : b.y0 + (b.h - h) / 2, w, h);
+  }
+
+  // Draws a sticker at its resting place, moved by whatever animation it is playing.
+  function drawSticker(c, st) {
+    const a = FINAL ? null : st.anim, p = a ? clamp01((now() - a.t0) / a.dur) : 1, d = STICKERS[st.type];
+    // soft shadow on the ground
+    if (d.anchor === 'bottom' && !st.hang) {
+      const w = boxOf(st).w * (st.type === 'arbol' ? .5 : .42);
+      c.save(); c.globalAlpha = .22 * (a ? clamp01(p * 1.6) : 1); c.fillStyle = '#000';
+      c.beginPath(); c.ellipse(st.x, st.y + 2, w, Math.max(5, 12 * st.s), 0, 0, 7); c.fill(); c.restore();
+    }
+    c.save();
+    if (a && p < 1) {
+      if (a.kind === 'grow') {        // tree: springs up from the trunk
+        const sy = Math.max(.001, easeOutElastic(p)), sx = .78 + .22 * easeOutBack(Math.min(1, p * 1.4));
+        c.translate(st.x, st.y); c.scale(sx, sy); c.translate(-st.x, -st.y);
+      } else if (a.kind === 'drop') { // falls from above and bounces
+        c.translate(0, (a.from - st.y) * (1 - easeOutBounce(p)));
+      } else if (a.kind === 'spin') { // star: spins in and lands on the top
+        const e = easeOutBack(p), k = .35 + .65 * Math.min(1, e);
+        c.translate(0, (a.from - st.y) * (1 - Math.min(1, e)));
+        c.translate(st.x, st.y); c.rotate((1 - p) * Math.PI * 3); c.scale(k, k); c.translate(-st.x, -st.y);
+      } else if (a.kind === 'reveal') { // lights: drawn from left to right
+        const b = boxOf(st);
+        c.beginPath(); c.rect(b.x0 - 30, b.y0 - 60, (b.w + 60) * easeOutCubic(p), b.h + 120); c.clip();
+      }
+    }
+    if (st.hang) {                    // hanging from the top edge on a gold thread
+      let off = 0, ang = 0;
+      if (a && p < 1) {
+        off = (a.from - st.y) * (1 - easeOutBounce(clamp01(p * 2.2)));
+        ang = Math.sin(p * 17) * .2 * (1 - p) * clamp01(p * 3);
+      }
+      c.translate(0, off);
+      const pivot = -off;
+      c.translate(st.x, pivot); c.rotate(ang); c.translate(-st.x, pivot * -1);
+      const b = boxOf(st);
+      c.strokeStyle = '#e0bd55'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(st.x, pivot); c.lineTo(st.x, b.y0 + 5); c.stroke();
+    }
+    drawStickerBody(c, st);
+    c.restore();
+  }
+
+  function drawStickerBody(c, st) {
+    const b = boxOf(st), s = st.s, { x, y } = st;
+    switch (st.type) {
+      case 'arbol':
+        if (has('arbol')) fitImage(c, A.arbol.img, b, true); else drawPlainTree(c, x, y, b.h);
+        break;
+      case 'estrella': {
+        const g = c.createRadialGradient(x, y, 4, x, y, 70 * s); g.addColorStop(0, '#fff3b0cc'); g.addColorStop(1, '#fff3b000');
+        c.fillStyle = g; c.beginPath(); c.arc(x, y, 70 * s, 0, 7); c.fill();
+        if (has('estrella')) fitImage(c, A.estrella.img, b);
+        else { drawStar(c, x, y, 36 * s, 15 * s, '#f4c430'); drawStar(c, x, y, 20 * s, 8 * s, '#fff2a8'); }
+        break;
+      }
+      case 'esfera':
+        if (has('esfera')) fitImage(c, tinted('esfera', st.color), b);
+        else {
+          const r = 17 * s, cy = y + 4 * s;
+          c.strokeStyle = '#d9b44a'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, cy - r - 6 * s); c.lineTo(x, cy - r); c.stroke();
+          c.fillStyle = '#d9b44a'; c.fillRect(x - 4 * s, cy - r - 3 * s, 8 * s, 5 * s);
+          c.fillStyle = st.color; c.beginPath(); c.arc(x, cy, r, 0, 7); c.fill();
+          c.fillStyle = '#0002'; c.beginPath(); c.arc(x + r * .2, cy + r * .2, r * .8, .2, 2.6); c.fill();
+          c.fillStyle = '#ffffff99'; c.beginPath(); c.arc(x - r * .35, cy - r * .35, r * .28, 0, 7); c.fill();
+        }
+        break;
+      case 'luces':
+        if (has('luces')) fitImage(c, st.color === 'multi' ? A.luces.img : tinted('luces', st.color), b);
+        else {
+          const w = 240 * s, x0 = x - w / 2, x1 = x + w / 2, ey = y - 14 * s, cy = y + 30 * s;
+          c.strokeStyle = '#0d3b26'; c.lineWidth = Math.max(1.5, 2 * s); c.beginPath(); c.moveTo(x0, ey); c.quadraticCurveTo(x, cy, x1, ey); c.stroke();
+          const cols = ['#ffe066', '#ff6b81', '#7ee0ff', '#a3f7a3'];
+          for (let k = 0; k <= 6; k++) {
+            const t = k / 6, bx = (1 - t) ** 2 * x0 + 2 * (1 - t) * t * x + t * t * x1, by = (1 - t) ** 2 * ey + 2 * (1 - t) * t * cy + t * t * ey;
+            const col = st.color === 'multi' ? cols[k % 4] : st.color, R = Math.max(8, 14 * s);
+            const gl = c.createRadialGradient(bx, by, 1, bx, by, R); gl.addColorStop(0, col); gl.addColorStop(1, col + '00');
+            c.fillStyle = gl; c.beginPath(); c.arc(bx, by, R, 0, 7); c.fill();
+            c.fillStyle = col; c.beginPath(); c.arc(bx, by, Math.max(2.5, 4 * s), 0, 7); c.fill();
+          }
+        }
+        break;
+      case 'regalo':
+        if (has('caja')) { fitImage(c, tinted('caja', st.color), b, true); if (has('mono')) fitImage(c, A.mono.img, b, true); }
+        else { const sz = 56 * s; drawGiftBox(c, x, y - sz / 2, sz, st.color, st.color === '#f4c430' ? '#c8102e' : '#f4c430'); }
+        break;
+      case 'copo':
+        if (has('gana')) drawFrame(c, 'gana', 0, x, y, b.h);
+        else { c.save(); c.translate(x, y); c.scale(1.55 * s, 1.55 * s); c.scale(-1, 1); drawSnowman(c, 1.2, { sled: false }); c.restore(); }
+        break;
+    }
+  }
+
+  function drawBackground(c, T, W = CW, H = CH, glowY = LAY.glowY) {
+    if (has(T.file)) { const im = A[T.file].img, r = Math.max(W / im.width, H / im.height); c.drawImage(im, (W - im.width * r) / 2, (H - im.height * r) / 2, im.width * r, im.height * r); return; }
+    const g = c.createRadialGradient(W / 2, H * .38, 40, W / 2, H * .45, Math.max(W, H) * .85);
+    g.addColorStop(0, T.sky[1]); g.addColorStop(1, T.sky[0]);
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const gl = c.createRadialGradient(W / 2, glowY, 10, W / 2, glowY, 420);
+    gl.addColorStop(0, T.glow); gl.addColorStop(1, T.glow + '00');
+    c.globalAlpha = T.light ? .55 : .3; c.fillStyle = gl; c.fillRect(0, 0, W, H); c.globalAlpha = 1;
+  }
+
+  // ---- snow ----
+  const pFlakes = Array.from({ length: 160 }, () => ({ x: Math.random() * CW, y: Math.random() * CH, r: 1.5 + Math.random() * 3.8, s: 35 + Math.random() * 70, d: Math.random() * 6 }));
+  function stepFlakes(dt) {
+    const t = now();
+    for (const f of pFlakes) {
+      f.y += f.s * dt; f.x += Math.sin(t + f.d) * 14 * dt;
+      if (f.y > CH + 6) { f.y = -6; f.x = Math.random() * CW; }
+    }
+  }
+  function drawSnowGround(c, T) {
+    const e = FINAL ? 1 : easeOutCubic(clamp01((now() - P.snowT0) / 1.1));
+    const top = x => CH - (CH - (LAY.snowTop - 16 * Math.sin(x * .006 + .5) - 8 * Math.sin(x * .019))) * e;
+    const g = c.createLinearGradient(0, LAY.snowTop - 32, 0, CH); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#d4e4f6');
+    c.fillStyle = g; c.beginPath(); c.moveTo(0, CH);
+    for (let x = 0; x <= CW; x += 10) c.lineTo(x, top(x));
+    c.lineTo(CW, CH); c.fill();
+    if (T.light) { c.strokeStyle = '#9db9dc'; c.lineWidth = 2; c.beginPath(); for (let x = 0; x <= CW; x += 10) x ? c.lineTo(x, top(x)) : c.moveTo(x, top(x)); c.stroke(); }
+  }
+  function drawFlakes(c, T) {
+    c.fillStyle = '#ffffff';
+    if (T.light) { c.shadowColor = '#3a6aa888'; c.shadowBlur = 4; }
+    for (const f of pFlakes) { c.globalAlpha = .55 + f.r / 9; c.beginPath(); c.arc(f.x, f.y, f.r, 0, 7); c.fill(); }
+    c.globalAlpha = 1; c.shadowBlur = 0;
+  }
+
+  // ---- sparkles ----
+  function sparkles(x, y, { n = 10, delay = 0, power = 1, spread = 0 } = {}) {
+    const cols = ['#f4c430', '#fff6c2', '#ffffff', '#ffd36b'];
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = (60 + Math.random() * 200) * power;
+      P.fx.push({ x: x + (Math.random() * 2 - 1) * spread, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: -delay - Math.random() * .08, max: .6 + Math.random() * .6, r: 3 + Math.random() * 5, col: cols[i % 4], rot: Math.random() * 6 });
+    }
+  }
+  function stepFx(dt) {
+    for (const q of P.fx) { q.life += dt; if (q.life > 0) { q.vy += 260 * dt; q.vx *= .98; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += dt * 4; } }
+    P.fx = P.fx.filter(q => q.life < q.max);
+  }
+  function drawFx(c) {
+    for (const q of P.fx) {
+      if (q.life <= 0) continue;
+      c.globalAlpha = Math.max(0, 1 - q.life / q.max);
+      drawStar(c, q.x, q.y, q.r * 1.7, q.r * .7, q.col, q.rot);
+    }
+    c.globalAlpha = 1;
+  }
+
+  // exporting = true draws the clean image to share: no selection box, no placeholder, all at rest
+  // where the photo / logo sits (its centre); the person can drag it anywhere
+  function imgPos() { return P.imgPos || LAY[P.mode]; }
+  const imgRot = () => P.imgRot ?? (P.mode === 'photo' ? -.045 : 0);
+  // local box around the centre (before turning/scaling)
+  const imgLocal = () => P.mode === 'photo' ? { x0: -146, y0: -146, w: 292, h: 340 } : { x0: -125, y0: -60, w: 250, h: 120 };
+  function imgBox() {     // screen box that holds the turned, scaled image (used to grab it)
+    const { x, y } = imgPos(), l = imgLocal(), k = P.imgK, a = imgRot(), cs = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a));
+    const cx = (l.x0 + l.w / 2) * k, cy = (l.y0 + l.h / 2) * k, w = (l.w * cs + l.h * sn) * k, h = (l.w * sn + l.h * cs) * k;
+    const rx = x + cx * Math.cos(a) - cy * Math.sin(a), ry = y + cx * Math.sin(a) + cy * Math.cos(a);
+    return { x0: rx - w / 2, y0: ry - h / 2, w, h };
+  }
+  function drawPostcard(exporting = false) {
+    FINAL = exporting;
+    const T = THEMES[P.theme], c = cc;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    drawBackground(c, T);
+    if (P.snow) drawSnowGround(c, T);
+    for (const st of P.stickers || []) drawSticker(c, st);
+
+    // photo (instant-camera style) or logo
+    const hasPhoto = P.img && P.mode === 'photo', hasLogo = P.img && P.mode === 'logo';
+    let msgTop = LAY.msgTop, msgBottom = hasLogo ? LAY.msgBotLogo : LAY.msgBot;
+    const maxW = LAY.maxW;
+    if (hasPhoto) {
+      msgBottom = LAY.msgBotPhoto;
+      const s = 260, { x: cx, y: cy } = imgPos(), pad = 16, foot = 64;
+      c.save(); c.translate(cx, cy); c.rotate(imgRot()); c.scale(P.imgK, P.imgK);
+      c.shadowColor = '#0007'; c.shadowBlur = 28; c.shadowOffsetY = 12;
+      c.fillStyle = '#fdfdfb'; c.fillRect(-s / 2 - pad, -s / 2 - pad, s + pad * 2, s + pad + foot);
+      c.shadowColor = 'transparent';
+      const im = P.img, r = Math.max(s / im.width, s / im.height), w = im.width * r, h = im.height * r;
+      c.save(); c.beginPath(); c.rect(-s / 2, -s / 2, s, s); c.clip(); c.drawImage(im, -w / 2, -h / 2, w, h); c.restore();
+      c.fillStyle = '#ffffff55'; c.fillRect(-28, -s / 2 - pad - 10, 56, 22); // tape
+      c.restore();
+    }
+    if (hasLogo) {
+      const bw = 250, bh = 120, bx = -bw / 2, by = -bh / 2;
+      c.save(); c.translate(imgPos().x, imgPos().y); c.rotate(imgRot()); c.scale(P.imgK, P.imgK);
+      c.fillStyle = '#ffffffee'; rr(c, bx, by, bw, bh, 20); c.fill();
+      fitImage(c, P.img, { x0: bx + 15, y0: by + 12, w: bw - 30, h: bh - 24 });
+      c.restore();
+    }
+
+    // message
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    const text = (P.msg || '').trim();
+    if (text) {
+      let size = (hasPhoto ? 32 : 40) * (FMT === 'v' ? 1.4 : 1), lines, lh;
+      const avail = msgBottom - msgTop - (P.sign ? 50 : 0);
+      do { c.font = `700 ${size}px Nunito, system-ui, sans-serif`; lines = wrap(c, text, maxW); lh = size * 1.3; size -= 2; } while (lines.length * lh > avail && size > 18);
+      const blockH = lines.length * lh + (P.sign ? 50 : 0);
+      let y = msgTop + (msgBottom - msgTop - blockH) / 2 + lh * .8;
+      c.fillStyle = T.text; c.shadowColor = T.text === '#ffffff' ? '#0008' : '#fff8'; c.shadowBlur = 8;
+      for (const l of lines) { c.fillText(l, CW / 2, y); y += lh; }
+      c.shadowBlur = 0;
+      if (P.sign) { c.font = `italic 700 ${FMT === 'v' ? 40 : 30}px Nunito, system-ui, sans-serif`; c.fillStyle = T.title; c.fillText('— ' + P.sign, CW / 2, y + 16); }
+    } else {
+      if (!exporting) { c.font = `italic 600 ${FMT === 'v' ? 40 : 30}px Nunito, system-ui, sans-serif`; c.fillStyle = T.text; c.globalAlpha = .45; c.fillText('Tu mensaje aparecerá aquí', CW / 2, (msgTop + msgBottom) / 2); c.globalAlpha = 1; }
+      if (P.sign) { c.font = 'italic 700 34px Nunito, system-ui, sans-serif'; c.fillStyle = T.title; c.fillText('— ' + P.sign, CW / 2, (msgTop + msgBottom) / 2 + 50); }
+    }
+
+    // title
+    c.font = `700 ${FMT === 'v' ? 32 : 26}px Cinzel, Georgia, serif`;
+    if ('letterSpacing' in c) c.letterSpacing = '10px';
+    c.fillStyle = T.title; c.fillText('FELICES FIESTAS', CW / 2 + 5, LAY.tY1);
+    if ('letterSpacing' in c) c.letterSpacing = '0px';
+    c.font = `400 ${LAY.tSize}px "Great Vibes", Georgia, serif`;
+    c.fillStyle = T.shadow; c.fillText('¡Feliz Navidad!', CW / 2 + 3, LAY.tY2 + 3);
+    c.fillStyle = T.title; c.fillText('¡Feliz Navidad!', CW / 2, LAY.tY2);
+
+    if (P.snow) drawFlakes(c, T);
+    if (!exporting) drawFx(c);
+
+    // credit, small and quiet at the bottom
+    c.font = '700 19px Nunito, system-ui, sans-serif'; c.textAlign = 'center';
+    c.globalAlpha = .75; c.fillStyle = T.text; c.fillText('💜 @monis_vrl y @nandobango', CW / 2, CH - 16); c.globalAlpha = 1;
+
+    if (!exporting && P.imgSel && P.img) {
+      const l = imgLocal(), p0 = imgPos();
+      c.save(); c.translate(p0.x, p0.y); c.rotate(imgRot()); c.scale(P.imgK, P.imgK);
+      c.setLineDash([10, 7]); c.lineWidth = 3 / P.imgK; c.strokeStyle = '#f4c430';
+      c.strokeRect(l.x0 - 8, l.y0 - 8, l.w + 16, l.h + 16); c.setLineDash([]); c.restore();
+    }
+    // selection outline (screen only)
+    if (!exporting && P.sel >= 0 && P.stickers[P.sel]) {
+      const b = boxOf(P.stickers[P.sel]);
+      c.setLineDash([10, 7]); c.lineWidth = 3; c.strokeStyle = '#f4c430';
+      c.strokeRect(b.x0 - 6, b.y0 - 6, b.w + 12, b.h + 12); c.setLineDash([]);
+    }
+    FINAL = false;
+  }
+
+  // ---- animation loop for the card: runs only while something moves ----
+  let pRaf = 0, pLast = 0;
+  function kick() { if (!pRaf) { pLast = performance.now(); pRaf = requestAnimationFrame(postalLoop); } }
+  function postalLoop(ts) {
+    pRaf = 0;
+    if (!$('#postal').classList.contains('open')) return;
+    const dt = Math.min(.05, Math.max(0, (ts - pLast) / 1000)); pLast = ts;
+    const t = now(); let busy = false;
+    for (const st of P.stickers || []) if (st.anim) { if (t > st.anim.t0 + st.anim.dur) delete st.anim; else busy = true; }
+    stepFx(dt); if (P.fx.length) busy = true;
+    if (P.snow) { stepFlakes(dt); busy = true; }
+    drawPostcard();
+    if (busy) pRaf = requestAnimationFrame(postalLoop);
+  }
+
+  // ---- background chips ----
+  const themeChips = $('#themeChips');
+  THEMES.forEach((t, i) => {
+    const b = document.createElement('button'); b.className = 'chip' + (i === P.theme ? ' on' : '');
+    b.innerHTML = `<span class="swatch" style="background:${t.swatch}"></span>${t.name}`;
+    b.onclick = () => { P.theme = i; [...themeChips.children].forEach(x => x.classList.toggle('on', x === b)); drawPostcard(); };
+    themeChips.appendChild(b);
+  });
+  onAssetLoad = k => {
+    const i = THEMES.findIndex(t => t.file === k);
+    if (i >= 0) { const sw = themeChips.children[i].querySelector('.swatch'); sw.style.background = `url("${ASSET_FILES[k]}") center/cover`; }
+    if ($('#postal').classList.contains('open')) drawPostcard();
+  };
+
+  /* ---- placing things: each one finds its spot and animates there ---- */
+  const tree = () => (P.stickers || []).find(st => st.type === 'arbol');
+  const kids = t => P.stickers.filter(st => st.parent === t);
+  // Outline of the tree: top point, bottom of the branches, half-width at a given height.
+  function treeShape(t) {
+    const h = 560 * t.s, bottom = t.y - 40 * t.s, top = bottom - .98 * h;
+    return { top, bottom, h, half: y => Math.max(0, (y - top) * .55) };
+  }
+  // Things put on the tree remember where on it they are, so they travel with it.
+  function attach(st, t) { st.parent = t; st.dx = (st.x - t.x) / t.s; st.dy = (st.y - t.y) / t.s; st.ks = st.s / t.s; }
+  function syncKids(t) { for (const k of kids(t)) { k.x = t.x + k.dx * t.s; k.y = t.y + k.dy * t.s; k.s = k.ks * t.s; } }
+  let tipTimer = 0;
+  function tip(msg) { const el = $('#tipLine'); el.textContent = msg; el.style.color = '#ffd36b'; clearTimeout(tipTimer); tipTimer = setTimeout(() => { el.textContent = TIP; el.style.color = ''; }, 2600); }
+  function added() { select(-1); kick(); }
+
+  // a free spot at the top edge, left or right of the message, for hanging things
+  function hangX() {
+    const hung = P.stickers.filter(st => st.hang), zones = LAY.hang, z = zones[hung.length % 2];
+    let best = rand(z[0], z[1]), bestD = -1;
+    for (let i = 0; i < 30; i++) {
+      const x = rand(z[0], z[1]), d = Math.min(999, ...hung.map(h => Math.abs(h.x - x)));
+      if (d > bestD) { best = x; bestD = d; }
+      if (d > 80) break;
+    }
+    return best;
+  }
+
+  function addTree() {
+    if (tree()) return;
+    const st = { type: 'arbol', x: LAY.treeX, y: GROUND, s: LAY.k, anim: { kind: 'grow', t0: now(), dur: 1.4 } };
+    P.stickers.unshift(st);
+    const sh = treeShape(st);
+    for (let i = 0; i < 34; i++) {
+      const y = sh.bottom - (i / 34) * (sh.bottom - sh.top);
+      sparkles(st.x + rand(-1, 1) * sh.half(y), y, { n: 1, delay: i * .03, power: .6 });
+    }
+    sparkles(st.x, sh.top, { n: 14, delay: 1.0, power: 1.1 });
+    added();
+  }
+
+  function addBalls() {
+    const t = tree(), cols = [...PALETTE].sort(() => Math.random() - .5).slice(0, 3);
+    cols.forEach((color, i) => {
+      const t0 = now() + i * .2;
+      if (t) {
+        const sh = treeShape(t), mine = kids(t).filter(k => k.type === 'esfera');
+        let x = t.x, y = sh.bottom - 60, bestD = -1;
+        for (let k = 0; k < 60; k++) {
+          const yy = sh.top + (.24 + Math.random() * .7) * (sh.bottom - sh.top), xx = t.x + rand(-1, 1) * sh.half(yy) * .8;
+          const d = Math.min(999, ...mine.map(m => Math.hypot(m.x - xx, m.y - yy)));
+          if (d > bestD) { x = xx; y = yy; bestD = d; }
+          if (d > 42 * t.s) break;
+        }
+        const st = { type: 'esfera', x, y, s: rand(.7, 1.05) * t.s, color, anim: { kind: 'drop', from: -60, t0, dur: 1.0 } };
+        attach(st, t); P.stickers.push(st); mine.push(st);
+        sparkles(x, y, { n: 7, delay: i * .2 + .4, power: .5 });
+      } else {
+        const x = hangX(), y = rand(...LAY.hangY);
+        const st = { type: 'esfera', x, y, s: rand(1.6, 2.5) * LAY.k, color, hang: true, anim: { kind: 'hang', from: -140, t0, dur: 2.6 } };
+        P.stickers.push(st);
+        sparkles(x, y, { n: 6, delay: i * .2 + .5, power: .5 });
+      }
+    });
+    added();
+  }
+
+  function addLights() {
+    const t = tree();
+    if (t) {
+      const used = kids(t).filter(k => k.type === 'luces').map(k => k.tier);
+      const tier = [0, 1, 2, 3].find(i => !used.includes(i));
+      if (tier === undefined) return tip('El árbol ya tiene todas sus luces ✨');
+      const sh = treeShape(t), y = sh.top + sh.h * (.25 + tier * .17), half = (y - sh.top) * .58;
+      const st = { type: 'luces', x: t.x, y, s: (half * 2) / 240, color: 'multi', tier, anim: { kind: 'reveal', t0: now(), dur: 1.0 } };
+      attach(st, t); P.stickers.push(st);
+      sparkles(t.x + half, y, { n: 6, delay: .9, power: .5 });
+    } else {
+      const n = P.stickers.filter(st => st.type === 'luces' && st.top).length;
+      if (n >= 3) return tip('Ya no caben más luces arriba. ¡Pon un árbol!');
+      const x = LAY.garlandX[n];
+      P.stickers.push({ type: 'luces', x, y: 22, s: 1.65 * (FMT === 'v' ? .85 : 1), color: 'multi', top: true, anim: { kind: 'reveal', t0: now(), dur: 1.0 } });
+    }
+    added();
+  }
+
+  function addStar() {
+    const t = tree(), onTop = t && kids(t).some(k => k.type === 'estrella');
+    if (t && !onTop) {
+      const sh = treeShape(t), st = { type: 'estrella', x: t.x, y: sh.top - 4 * t.s, s: t.s, anim: { kind: 'spin', from: -120, t0: now(), dur: 1.1 } };
+      attach(st, t); P.stickers.push(st);
+      sparkles(st.x, st.y, { n: 22, delay: .85, power: 1.2 });
+    } else {
+      const x = hangX(), y = rand(...LAY.starY);
+      P.stickers.push({ type: 'estrella', x, y, s: rand(.9, 1.3) * LAY.k, hang: true, anim: { kind: 'hang', from: -140, t0: now(), dur: 2.6 } });
+      sparkles(x, y, { n: 10, delay: .6, power: .7 });
+    }
+    added();
+  }
+
+  function addGift() {
+    const t = tree(), sizes = [52, 44, 38, 30, 48, 34, 42];
+    let x, s, n;
+    if (t) {
+      n = kids(t).filter(k => k.type === 'regalo').length;
+      const off = [-110, 95, -45, 150, 30, -170, 205][n % 7];
+      x = t.x + (off + (n >= 7 ? rand(-30, 30) : 0)) * t.s; s = sizes[n % 7] / 56 * t.s;
+    } else {
+      n = P.stickers.filter(k => k.type === 'regalo').length;
+      x = CW / 2 + ([-80, 40, 160, -170, 260, -260, 100][n % 7] + (n >= 7 ? rand(-40, 40) : 0)) * (FMT === 'v' ? .8 : 1); s = sizes[n % 7] / 56 * LAY.k;
+    }
+    const st = { type: 'regalo', x, y: t ? t.y : GROUND, s, color: PALETTE[(n + 2) % PALETTE.length], anim: { kind: 'drop', from: -80, t0: now(), dur: 1.0 } };
+    if (t) attach(st, t);
+    P.stickers.push(st);
+    sparkles(x, st.y - 20, { n: 8, delay: .38, power: .6 });
+    added();
+  }
+
+  function toggleSnow() {
+    P.snow = !P.snow; P.snowT0 = now();
+    if (P.snow) pFlakes.forEach(f => { f.y = Math.random() * CH - CH; });   // start falling from the top
+    select(P.sel); kick();
+  }
+
+  const ADD = { arbol: addTree, estrella: addStar, esfera: addBalls, luces: addLights, regalo: addGift, nieve: toggleSnow };
+  DECO.forEach(d => {
+    const b = document.createElement('button'); b.className = 'chip'; b.dataset.k = d.k;
+    b.innerHTML = `<i>${d.icon}</i>${d.label}`;
+    b.onclick = () => { audio(); ADD[d.k](); };
+    $('#tray').appendChild(b);
+  });
+  function refreshTray() {
+    const tr = $('#tray');
+    tr.querySelector('[data-k=arbol]').disabled = !!tree();
+    tr.querySelector('[data-k=nieve]').classList.toggle('on', P.snow);
+  }
+  $('#restartBtn').onclick = () => { P.stickers = startLayout(); P.snow = false; P.fx = []; select(-1); };
+
+  // Remove a sticker. The snowman stays. Things on a deleted tree fall to the ground.
+  function removeSticker(i) {
+    const st = P.stickers[i]; if (!st || st.type === 'copo') return;
+    P.stickers.splice(i, 1);
+    if (st.type === 'arbol') {
+      for (const k of P.stickers.filter(k => k.parent === st)) {
+        k.parent = null;
+        const landY = STICKERS[k.type].anchor === 'bottom' ? GROUND : GROUND - boxOf(k).h / 2;
+        if (Math.abs(landY - k.y) > 4) { k.anim = { kind: 'drop', from: k.y, t0: now() + Math.random() * .15, dur: .9 }; k.y = landY; }
+      }
+      kick();
+    }
+    select(-1);
+  }
+
+  function selectImg(on) {
+    P.imgSel = on && !!P.img; $('#photobar').hidden = !P.imgSel;
+    if (P.imgSel) { P.sel = -1; $('#editbar').hidden = true; }
+    drawPostcard();
+  }
+  $('#photobar').addEventListener('click', e => {
+    const b = e.target.closest('[data-pact]'); if (!b || !P.img) return;
+    const a = b.dataset.pact;
+    if (a === 'left') P.imgRot = imgRot() - Math.PI / 24;
+    if (a === 'right') P.imgRot = imgRot() + Math.PI / 24;
+    if (a === 'bigger') P.imgK = Math.min(2.2, P.imgK * 1.12);
+    if (a === 'smaller') P.imgK = Math.max(.45, P.imgK / 1.12);
+    if (a === 'reset') { P.imgRot = null; P.imgK = 1; P.imgPos = null; }
+    drawPostcard();
+  });
+  function select(i) {
+    if (i >= 0 && P.imgSel) { P.imgSel = false; $('#photobar').hidden = true; }
+    P.sel = i;
+    const st = P.stickers[i], bar = $('#editbar');
+    bar.hidden = !st;
+    if (st) {
+      const d = STICKERS[st.type];
+      $('#selName').textContent = d.label;
+      bar.querySelector('[data-act=delete]').hidden = st.type === 'copo';
+      const sw = $('#selColors'); sw.innerHTML = '';
+      if (d.color) {
+        (d.multi ? ['multi', ...PALETTE] : PALETTE).forEach(col => {
+          const b = document.createElement('button'); b.className = 'dot' + (col === st.color ? ' on' : '');
+          b.style.background = col === 'multi' ? 'conic-gradient(#ffe066,#ff6b81,#7ee0ff,#a3f7a3,#ffe066)' : col;
+          b.title = col === 'multi' ? 'Multicolor' : col;
+          b.onclick = () => { st.color = col; select(P.sel); };
+          sw.appendChild(b);
+        });
+      }
+    }
+    refreshTray();
+    drawPostcard();
+  }
+  $('#editbar').addEventListener('click', e => {
+    const act = e.target.closest('[data-act]'); if (!act || P.sel < 0) return;
+    const st = P.stickers[P.sel];
+    if (act.dataset.act === 'bigger') st.s = Math.min(3, st.s * 1.15);
+    if (act.dataset.act === 'smaller') st.s = Math.max(.25, st.s / 1.15);
+    if (act.dataset.act === 'front') { P.stickers.splice(P.sel, 1); P.stickers.push(st); P.sel = P.stickers.length - 1; }
+    if (act.dataset.act === 'delete') return removeSticker(P.sel);
+    if (st.type === 'arbol') syncKids(st);
+    else if (st.parent) st.ks = st.s / st.parent.s;
+    select(P.sel);
+  });
+  addEventListener('keydown', e => {
+    if (!$('#postal').classList.contains('open') || P.sel < 0 || (e.target.matches && e.target.matches('input,textarea'))) return;
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeSticker(P.sel); }
+  });
+
+  // ---- drag & drop on the card ----
+  const cardPt = e => { const r = card.getBoundingClientRect(); return { x: (e.clientX - r.left) * CW / r.width, y: (e.clientY - r.top) * CH / r.height }; };
+  function hitTest(pt) {
+    for (let i = P.stickers.length - 1; i >= 0; i--) {
+      const b = boxOf(P.stickers[i]), pad = 10;
+      if (pt.x >= b.x0 - pad && pt.x <= b.x0 + b.w + pad && pt.y >= b.y0 - pad && pt.y <= b.y0 + b.h + pad) return i;
+    }
+    return -1;
+  }
+  let drag = null;
+  const onImg = pt => { if (!P.img) return false; const b = imgBox(); return pt.x >= b.x0 && pt.x <= b.x0 + b.w && pt.y >= b.y0 && pt.y <= b.y0 + b.h; };
+  card.addEventListener('pointerdown', e => {
+    const pt = cardPt(e);
+    if (onImg(pt)) {
+      select(-1); selectImg(true);
+      const p0 = imgPos(); drag = { id: e.pointerId, img: true, dx: p0.x - pt.x, dy: p0.y - pt.y };
+      card.setPointerCapture(e.pointerId); card.style.cursor = 'grabbing'; e.preventDefault(); drawPostcard(); return;
+    }
+    if (P.imgSel) selectImg(false);
+    const i = hitTest(pt);
+    select(i);
+    if (i < 0) return;
+    const st = P.stickers[i];
+    drag = { id: e.pointerId, dx: st.x - pt.x, dy: st.y - pt.y };
+    card.setPointerCapture(e.pointerId); card.style.cursor = 'grabbing'; e.preventDefault();
+  });
+  card.addEventListener('pointermove', e => {
+    const pt = cardPt(e);
+    if (!drag || drag.id !== e.pointerId) { card.style.cursor = onImg(pt) || hitTest(pt) >= 0 ? 'grab' : 'default'; return; }
+    if (drag.img) { P.imgPos = { x: Math.max(120, Math.min(CW - 120, pt.x + drag.dx)), y: Math.max(80, Math.min(CH - 80, pt.y + drag.dy)) }; drawPostcard(); return; }
+    const st = P.stickers[P.sel];
+    st.x = Math.max(0, Math.min(CW, pt.x + drag.dx)); st.y = Math.max(0, Math.min(CH, pt.y + drag.dy));
+    delete st.anim;
+    if (st.type === 'arbol') syncKids(st);
+    else st.parent = null;          // moved by hand: it no longer follows the tree
+    drawPostcard();
+  });
+  const endDrag = () => { drag = null; card.style.cursor = 'default'; };
+  card.addEventListener('pointerup', endDrag); card.addEventListener('pointercancel', endDrag);
+  // on phones: only block page scrolling when the finger lands on a sticker
+  card.addEventListener('touchstart', e => { const pt = cardPt(e.touches[0]); if (onImg(pt) || hitTest(pt) >= 0) e.preventDefault(); }, { passive: false });
+
+  // ---- image ----
+  $('#imgMode').addEventListener('click', e => {
+    const b = e.target.closest('[data-mode]'); if (!b) return;
+    P.mode = b.dataset.mode; P.imgPos = null; P.imgRot = null; P.imgK = 1; [...$('#imgMode').children].forEach(x => x.classList.toggle('on', x === b)); drawPostcard();
+  });
+  $('#imgInput').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => { const im = new Image(); im.onload = () => { P.img = im; P.imgPos = null; P.imgRot = null; P.imgK = 1; $('#imgName').textContent = f.name; $('#imgClear').hidden = false; drawPostcard(); }; im.src = rd.result; };
+    rd.readAsDataURL(f);
+  });
+  $('#imgClear').addEventListener('click', () => { P.img = null; selectImg(false); $('#imgInput').value = ''; $('#imgName').textContent = 'Opcional'; $('#imgClear').hidden = true; drawPostcard(); });
+
+  // ---- message: write your own or pick a suggestion ----
+  const msgEl = $('#msg');
+  const setMsg = v => { P.msg = v; $('#msgCount').textContent = v.length; drawPostcard(); };
+  msgEl.addEventListener('input', () => setMsg(msgEl.value));
+  $('#msgMode').addEventListener('click', e => {
+    const b = e.target.closest('[data-mode]'); if (!b) return;
+    P.msgMode = b.dataset.mode;
+    [...$('#msgMode').children].forEach(x => x.classList.toggle('on', x === b));
+    $('#sugs').hidden = P.msgMode !== 'sug';
+    if (P.msgMode === 'write') msgEl.focus();
+  });
+  SUGGESTIONS.forEach(s => {
+    const b = document.createElement('button'); b.className = 'sug'; b.textContent = '💬 ' + s;
+    b.onclick = () => { msgEl.value = s; setMsg(s); };
+    $('#sugs').appendChild(b);
+  });
+  $('#sign').addEventListener('input', e => { P.sign = e.target.value.trim(); drawPostcard(); });
+
+  // phone: tab bar shows one editor section at a time
+  function showTab(name) {
+    document.querySelectorAll('#tabs .tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
+    document.querySelectorAll('.panel .group').forEach(g => g.classList.toggle('on', g.dataset.tab === name));
+    $('.panel').scrollTop = 0;
+  }
+  $('#tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (t) showTab(t.dataset.tab); });
+
+  function setFormat(f) {
+    if (f === FMT) return;
+    const from = LAY, to = LAYOUTS[f], kr = to.k / from.k;
+    FMT = f; LAY = to; CW = to.w; CH = to.h; GROUND = to.ground;
+    card.width = CW; card.height = CH; card.classList.toggle('vert', f === 'v');
+    // move what is already on the card: things on the ground stay on the ground, hanging things stay near the top
+    for (const st of P.stickers || []) {
+      if (st.parent) continue;
+      st.x = st.x / from.w * to.w;
+      if (st.top) { st.s *= f === 'v' ? .85 : 1 / .85; }
+      else if (st.hang) { st.y = to.hangY[0] + (st.y - from.hangY[0]) * kr; st.s *= kr; }
+      else { st.y = to.ground - (from.ground - st.y) * kr; st.s *= kr; }
+      if (st.type === 'copo') st.x = to.copoX;
+      if (st.type === 'arbol') st.x = to.treeX;
+    }
+    (P.stickers || []).filter(st => st.type === 'arbol').forEach(syncKids);
+    P.imgPos = null;
+    pFlakes.forEach(fl => { fl.x = Math.random() * CW; fl.y = Math.random() * CH; });
+    [...$('#fmtChips').children].forEach(b => b.classList.toggle('on', b.dataset.fmt === f));
+    select(-1); drawPostcard();
+  }
+  $('#fmtChips').addEventListener('click', e => { const b = e.target.closest('[data-fmt]'); if (b) setFormat(b.dataset.fmt); });
+
+  function openPostal() {
+    exitFullscreen();
+    showTab('fondo');
+    $('#tipLine').textContent = TIP;
+    if (!P.stickers) P.stickers = startLayout();
+    P.sel = -1; $('#editbar').hidden = true;
+    $('#postal').classList.add('open');
+    $('#postal').scrollTop = 0;
+    select(-1); kick();
+    if (document.fonts) Promise.all([document.fonts.load('400 128px "Great Vibes"'), document.fonts.load('700 26px Cinzel')]).then(() => drawPostcard()).catch(() => {});
+  }
+  $('#againBtn').addEventListener('click', () => { P.stickers = null; P.snow = false; P.fx = []; });
+
+  // ---- sharing ----
+  // Renders the clean card, turns it into a PNG, then redraws the editing view.
+  // When the page is opened by double-click with your PNGs inside, browsers refuse this
+  // (SecurityError); it works on the published site.
+  const blobOf = () => new Promise((res, rej) => {
+    drawPostcard(true);
+    try { card.toBlob(b => { drawPostcard(); b ? res(b) : rej(new Error('blob')); }, 'image/png'); }
+    catch (e) { drawPostcard(); rej(e); }
+  });
+  const shareText = () => `${(P.msg || '¡Feliz Navidad!').trim()}${P.sign ? '\n— ' + P.sign : ''}`;
+  const LOCAL_WARN = 'Tu navegador no deja guardar la postal cuando el juego se abre desde un archivo en tu computadora. Ábrelo desde tu sitio publicado y funcionará.';
+  async function download() {
+    const b = await blobOf(); const a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = 'postal-navidad.png'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  async function nativeShare() {
+    const b = await blobOf(); const file = new File([b], 'postal-navidad.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: '¡Feliz Navidad!', text: shareText() }); } catch (e) { /* cancelled */ }
+      return true;
+    }
+    return false;
+  }
+  const guard = fn => async () => { try { await fn(); } catch (e) { flashNote(LOCAL_WARN); } };
+  $('#dlBtn').addEventListener('click', guard(download));
+  $('#shareBtn').addEventListener('click', guard(async () => { if (!(await nativeShare())) { await download(); flashNote('Tu navegador no permite compartir directo: descargamos la postal para que la envíes donde quieras.'); } }));
+  $('#waBtn').addEventListener('click', guard(async () => {
+    if (await nativeShare()) return;
+    await download();
+    window.open('https://wa.me/?text=' + encodeURIComponent(shareText()), '_blank', 'noopener');
+    flashNote('Descargamos tu postal y abrimos WhatsApp: adjunta la imagen “postal-navidad.png” en el chat.');
+  }));
+  function flashNote(t) { const n = $('#shareNote'); n.textContent = t; n.style.color = '#f4c430'; }
+
+  /* =====================================================================
+     BOOT
+     ===================================================================== */
+  addEventListener('resize', resize);
+  resize();
+  resetState('attract');
+  requestAnimationFrame(tick);
+  // Shortcut for designing the card: open index.html#postal to jump straight to it
+  if (location.hash === '#postal') { $('#cover').classList.add('hide'); openPostal(); }
+  else startStory();
+})();
+</script>
+</body>
+</html>
