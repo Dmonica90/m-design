@@ -12,23 +12,32 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/app/icon-180.png">
 <link rel="icon" type="image/png" href="assets/app/icon-192.png">
-<title>¡Arma tu Postal Navideña!</title>
+<title>La magia del árbol de Navidad</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cinzel:wght@600;700&family=Nunito:wght@400;600;800;900&display=swap" rel="stylesheet">
 <style>
   :root{--navy:#0b1d4a;--navy2:#1d3a7a;--red:#c8102e;--red2:#8e0b20;--green:#1f6f4a;--gold:#f4c430;--snow:#f7fbff;--ice:#cfe0f5;--ink:#10213f}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:var(--navy);color:var(--snow);font-family:Nunito,system-ui,sans-serif;overflow:hidden}
   button,input,textarea{font:inherit}
   button{cursor:pointer}
-  .title-font{font-family:"Mountains of Christmas",cursive;font-weight:700}
+  /* titles: elegant gold script; small caps lines: Cinzel, widely spaced */
+  .title-font{font-family:"Great Vibes",cursive;font-weight:400;letter-spacing:.01em}
+  .eyebrow,.label{font-family:Cinzel,Georgia,serif}
 
   /* ---------- Game stage ---------- */
   #stage{position:fixed;inset:0}
   #game{display:block;width:100%;height:100%;touch-action:none}
   .hud{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;opacity:0;transition:opacity .4s}
   body.playing .hud{opacity:1}
+  #musicBtn{position:fixed;z-index:40;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));transition:right .3s,opacity .2s}
+  body.playing #musicBtn{right:calc(max(12px,env(safe-area-inset-right)) + 54px)}
+  #musicBtn.off{background:#3a4a6b;border-color:#8a9bbd;box-shadow:0 3px 0 #22304d}
+  #musicBtn.off::after{content:"";position:absolute;left:9px;right:9px;top:50%;height:3px;background:#fff;transform:rotate(-45deg);border-radius:2px}
+  body:has(.modal.open) #musicBtn,body:has(#postal.open) #musicBtn{top:auto;bottom:max(12px,env(safe-area-inset-bottom))}
+  body:has(#postal.open) #musicBtn{right:auto;left:max(12px,env(safe-area-inset-left))}
+  body.mobile.portrait:has(#postal.open) #musicBtn{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 70px)}
   .needs{background:#0b1d4acc;border:2px solid #f4c43066;border-radius:16px;padding:8px 12px;backdrop-filter:blur(4px)}
   .needs small{display:block;font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#ffd9de;margin-bottom:4px}
   .slots{display:flex;gap:6px}
@@ -43,14 +52,25 @@
   /* ---------- Cover ---------- */
   #cover{position:fixed;inset:0;z-index:20;display:flex;align-items:center;padding:clamp(22px,7vw,110px);background:linear-gradient(90deg,#0b1d4af0 0%,#0b1d4ab0 42%,#0b1d4a00 75%);transition:opacity .5s}
   #cover.hide{opacity:0;pointer-events:none}
-  .cover-card{max-width:560px}
-  .eyebrow{margin:0 0 6px;font-size:12px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#ffb8c2}
-  .cover-card h1{margin:0 0 14px;font-size:clamp(44px,8vw,88px);line-height:.95;color:var(--gold);text-shadow:0 4px 0 var(--red2),0 10px 30px #000a}
+  .cover-card{max-width:660px}
+  .eyebrow{margin:0 0 6px;font-size:13px;font-weight:700;letter-spacing:.28em;text-transform:uppercase;color:#ffb8c2}
+  .cover-card h1{margin:0 0 14px;font-size:clamp(52px,7.6vw,96px);line-height:1;color:var(--gold);text-shadow:0 2px 0 #a87d0d,0 0 24px #f4c43055,0 10px 30px #000a}
   .cover-card p{font-size:clamp(15px,2vw,19px);line-height:1.55;margin:0 0 22px;color:#e8f0ff}
+  #coverText,#infoBody{white-space:pre-line}
+  #cover{overflow-y:auto}
+  @media (max-height:820px){body:not(.mobile) .cover-card h1{font-size:clamp(48px,6.4vw,76px);margin-bottom:10px} body:not(.mobile) .cover-card p{font-size:16px;line-height:1.5;margin-bottom:16px} body:not(.mobile) .cover-card .how{margin-top:12px}}
   .level{margin:0 0 22px}
   .level .chip{font-size:15px;padding:9px 16px}
   .cover-card .level-desc{font-size:14px;margin:8px 0 0;color:#c7d7f5;min-height:1.5em}
   .cover-card .how{font-size:14px;color:#c7d7f5;margin-top:18px}
+  /* the story is narrated first; level + start fade in when it ends */
+  .cover-bottom{transition:opacity .6s,transform .6s}
+  #cover:not(.ready) .cover-bottom{opacity:0;transform:translateY(12px);pointer-events:none}
+  .story-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 6px;transition:opacity .4s}
+  #cover.ready .story-bar{display:none}
+  .story-bar .skip{background:none;border:0;color:#c7d7f5;font-weight:800;font-size:15px;text-decoration:underline;padding:8px 4px}
+  .narr-btn.inline{position:static;background:#ffffff1f;color:#fff;border-color:#ffffff40;box-shadow:none;margin-left:10px;vertical-align:middle;font-family:Nunito,system-ui,sans-serif;letter-spacing:0}
+  .narr-btn.inline.off{color:#c7d7f5}
   .btn{border:0;border-radius:999px;padding:14px 28px;background:var(--red);color:#fff;font-weight:900;font-size:18px;letter-spacing:.02em;box-shadow:0 5px 0 var(--red2),0 10px 24px #0006;transition:transform .1s}
   .btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--red2)}
   .btn.gold{background:var(--gold);color:var(--ink);box-shadow:0 5px 0 #a87d0d}
@@ -64,20 +84,42 @@
   .card{position:relative;width:min(560px,96vw);max-height:92dvh;overflow:auto;background:var(--snow);color:var(--ink);border-radius:26px;border:6px solid var(--red);box-shadow:0 0 0 5px var(--gold),0 30px 80px #000c;padding:clamp(20px,4vw,32px);animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
   .card .badge{width:84px;height:84px;margin:-6px auto 6px;border-radius:50%;display:grid;place-items:center;font-size:44px;background:radial-gradient(circle at 35% 30%,#fff,#ffe9a8);border:4px solid var(--gold);box-shadow:0 6px 18px #c8102e44}
   .card .eyebrow{text-align:center;color:var(--red)}
-  .card h2{text-align:center;margin:0 0 4px;font-size:clamp(34px,6vw,46px);color:var(--green);line-height:1}
+  .card h2{text-align:center;margin:0 0 4px;font-size:clamp(42px,7vw,56px);color:var(--green);line-height:1.05}
   .card .q{text-align:center;font-weight:800;color:var(--navy2);margin:0 0 14px}
   .card p.body{font-size:16px;line-height:1.6;margin:0 0 14px}
   .fact{display:flex;gap:10px;align-items:flex-start;background:#fff4d1;border:2px dashed var(--gold);border-radius:14px;padding:12px;font-size:14px;line-height:1.5;margin-bottom:18px}
   .fact b{color:var(--red)}
   .card .actions{text-align:center}
+  /* narration: the text writes itself while the voice reads it; the rest is reserved so nothing jumps */
+  .untyped{visibility:hidden}
+  .typing{cursor:pointer}
+  .narr-btn{position:absolute;top:12px;right:12px;z-index:2;border:2px solid #0b1d4a22;background:#fff;color:var(--navy);border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;box-shadow:0 2px 6px #0002}
+  .narr-btn.off{color:#8090a8}
+  .final-card{width:min(720px,96vw)}
+  #finalScene{display:block;width:100%;height:auto;border-radius:16px;margin:0 0 10px;box-shadow:inset 0 0 0 3px #f4c43055}
+  .final-card h2{color:var(--red)}
+  #finalText{white-space:pre-line;text-align:center}
 
   /* ---------- Postcard builder ---------- */
   #postal{position:fixed;inset:0;z-index:25;display:none;overflow:auto;background:radial-gradient(ellipse at 30% 0%,#2c4f9a 0%,#0b1d4a 60%,#061231 100%)}
   #postal.open{display:block;animation:fade .5s}
-  .postal-wrap{width:min(1180px,96vw);margin:0 auto;padding:clamp(16px,3vw,32px) 0 40px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:clamp(16px,3vw,32px);align-items:start}
-  .postal-head{grid-column:1/-1}
-  .postal-head h2{margin:0;font-size:clamp(34px,5vw,54px);color:var(--gold)}
+  /* three columns: Crea | postal | Personaliza y envía */
+  .postal-wrap{width:min(1440px,96vw);margin:0 auto;padding:clamp(14px,2.4vw,28px) 0 36px;display:grid;grid-template-columns:minmax(250px,1fr) minmax(0,2.1fr) minmax(250px,1fr);grid-template-areas:"head head head" "left card right";gap:clamp(14px,2vw,26px);align-items:start}
+  .postal-head{grid-area:head;text-align:center}
+  .card-col{grid-area:card;position:sticky;top:16px}
+  .panels{display:contents}
+  .panel.left{grid-area:left}
+  .panel.right{grid-area:right}
+  .side-title{margin:0 0 14px;font-size:36px;line-height:1;color:var(--gold)}
+  .deco-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .deco-grid .chip{display:flex;align-items:center;gap:8px;text-align:left;padding:10px 12px;border-radius:16px}
+  .deco-grid .chip i{font-style:normal;font-size:20px}
+  .chip:disabled{opacity:.38;cursor:default}
+  .chip.restart{margin-top:10px;width:100%;background:transparent;border-style:dashed}
+  @media(max-width:1100px){.postal-wrap{grid-template-columns:minmax(215px,.95fr) minmax(0,2fr) minmax(215px,.95fr)}}
+  .postal-head h2{margin:0;font-size:clamp(44px,6vw,68px);line-height:1.05;color:var(--gold);text-shadow:0 0 20px #f4c43044}
   .postal-head p{margin:4px 0 0;color:#c7d7f5}
+  .credit{margin:6px 0 0;text-align:center;font-size:13px;font-weight:700;color:#c7d7f5;opacity:.8;letter-spacing:.02em}
   #card{width:100%;height:auto;display:block;border-radius:18px;border:4px solid var(--gold);box-shadow:0 0 0 6px #c8102e66,0 24px 60px #000a;background:#0b1d4a}
   .panel{background:#ffffff10;border:1px solid #ffffff26;border-radius:20px;padding:18px}
   .group{margin-bottom:18px}
@@ -102,6 +144,9 @@
   .wa{background:#25d366;box-shadow:0 5px 0 #128c4a}
   .note{font-size:12px;color:#c7d7f5;margin:10px 0 0;line-height:1.45}
   .card-col{min-width:0}
+  #card.vert{width:auto;max-width:100%;max-height:calc(100dvh - 210px);margin:0 auto}
+  body.mobile.portrait #card.vert{max-height:44dvh}
+  body.mobile.landscape #card.vert{max-height:calc(100dvh - 70px)}
   #card{touch-action:auto}
   .editbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:16px;background:#0b1d4add;border:2px solid var(--gold)}
   .editbar[hidden]{display:none}
@@ -117,14 +162,9 @@
   #msgMode{margin-bottom:8px}
   .sugs[hidden]{display:none}
   .sugs{margin:0 0 8px}
-  @media(max-width:860px){.postal-wrap{grid-template-columns:1fr}}
+  @media(max-width:860px){.postal-wrap{grid-template-columns:1fr;grid-template-areas:"head" "card" "left" "right"}.card-col{position:static}}
 
   /* ---------- Finish banner ---------- */
-  #finish{position:fixed;inset:0;z-index:22;display:none;align-items:center;justify-content:center;text-align:center;pointer-events:none}
-  #finish.open{display:flex;animation:fade .3s}
-  #finish h2{font-size:clamp(48px,9vw,100px);margin:0;color:var(--gold);text-shadow:0 5px 0 var(--red2),0 14px 40px #000c}
-  #winAnim{width:min(240px,40vh);height:auto;display:block;margin:0 auto -10px}
-  #finish p{font-size:20px;font-weight:800;margin:6px 0 0;text-shadow:0 2px 8px #000}
 
   /* =====================================================================
      PHONE — app-like layout. JS puts .mobile on <body> for phones
@@ -145,7 +185,7 @@
   body.mobile #cover{overflow:auto;padding:calc(env(safe-area-inset-top) + 14px) max(18px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 16px) max(18px,env(safe-area-inset-left))}
   body.mobile.portrait #cover{align-items:stretch;background:linear-gradient(180deg,#0b1d4af2 0%,#0b1d4ad0 28%,#0b1d4a00 46%,#0b1d4a00 58%,#0b1d4ae0 74%,#0b1d4af7 100%)}
   body.mobile.portrait .cover-card{display:flex;flex-direction:column;justify-content:space-between;width:100%;max-width:none}
-  body.mobile.portrait .cover-card h1{font-size:clamp(40px,12vw,58px);margin-bottom:8px}
+  body.mobile.portrait .cover-card h1{font-size:clamp(50px,14.5vw,70px);margin-bottom:6px}
   body.mobile .cover-card p{font-size:15px;line-height:1.45}
   body.mobile.portrait .cover-top p{margin:0}
   body.mobile .level{margin-bottom:14px}
@@ -153,7 +193,7 @@
   body.mobile.portrait .level .chip{padding:12px 4px;text-align:center}
   body.mobile.portrait #startBtn{width:100%;font-size:20px;padding:17px}
   body.mobile .cover-card .how{text-align:center;margin:12px 0 0;font-size:13px}
-  body.mobile.landscape .cover-card h1{font-size:40px;margin-bottom:8px}
+  body.mobile.landscape .cover-card h1{font-size:50px;margin-bottom:6px}
   body.mobile.landscape .cover-card p{font-size:14px;margin-bottom:12px}
   body.mobile.landscape .cover-card .how{display:none}
 
@@ -163,43 +203,61 @@
   body.mobile.landscape .card{width:min(640px,100%)}
   body.mobile .card::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:#0b1d4a2e;margin:-6px auto 10px}
   body.mobile .card .badge{width:66px;height:66px;font-size:34px}
-  body.mobile .card h2{font-size:36px}
+  body.mobile .card h2{font-size:44px}
   body.mobile .card p.body{font-size:15px;line-height:1.55}
   body.mobile .card .actions .btn{width:100%;padding:16px}
+  body.mobile .narr-btn{top:16px;right:14px}
+  body.mobile .cover-card .eyebrow{padding-right:54px}
+  body.mobile.portrait .story-bar{justify-content:center;margin-top:auto;padding-bottom:12px}
+  body.mobile.portrait #cover:not(.ready) .cover-bottom{display:none}
+  body.mobile.portrait #cover.ready .cover-bottom{animation:rise .6s}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}}
+  body.mobile.portrait #finalScene{max-height:30dvh;width:auto;max-width:100%;margin:0 auto 8px}
   @keyframes sheet{from{transform:translateY(100%)}}
 
-  /* postcard: card on top, one section at a time, tab bar at the bottom */
+  /* postcard, phone upright: card on top, one section at a time, tab bar at the bottom */
   body.mobile #postal.open{display:flex;flex-direction:column;overflow:hidden}
-  body.mobile .postal-wrap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}
   body.mobile .postal-head .eyebrow,body.mobile .postal-head p{display:none}
-  body.mobile .postal-head h2{font-size:30px;text-align:center;line-height:1.1}
-  body.mobile .card-col{flex:none}
-  body.mobile #card{width:auto;max-width:100%;max-height:38dvh;margin:0 auto;border-width:3px;border-radius:12px;box-shadow:0 0 0 4px #c8102e55,0 12px 30px #0008}
-  body.mobile .tiphint{display:none}
+  body.mobile .postal-head h2{font-size:38px;line-height:1.05}
+  body.mobile #card{border-width:3px;border-radius:12px;box-shadow:0 0 0 4px #c8102e55,0 12px 30px #0008}
+  body.mobile .tiphint{font-size:12px;margin:6px 2px 0;text-align:center}
   body.mobile .editbar{margin-top:8px;padding:8px 10px;gap:8px}
   body.mobile .tool{width:42px;height:42px}
   body.mobile .dot{width:30px;height:30px}
-  body.mobile .panel{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;background:none;border:0;border-radius:0;padding:4px 2px 16px}
-  body.mobile .panel .group{display:none;margin:0}
-  body.mobile .panel .group.on{display:block}
-  body.mobile .panel .group.on + .group.on{margin-top:16px}
   body.mobile .share-row .btn{padding:15px 12px;font-size:16px}
-  body.mobile #tabs{display:grid;grid-template-columns:repeat(5,1fr);flex:none;background:#081634f2;border-top:1px solid #ffffff22;padding:6px max(6px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 6px) max(6px,env(safe-area-inset-left))}
+  body.mobile.portrait .postal-wrap{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}
+  body.mobile.portrait .card-col{flex:none;position:static}
+  body.mobile.portrait #card{width:auto;max-width:100%;max-height:36dvh;margin:0 auto}
+  body.mobile.portrait .panels{display:block;flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:4px 2px 16px}
+  body.mobile.portrait .panel{background:none;border:0;border-radius:0;padding:0}
+  body.mobile.portrait .side-title{display:none}
+  body.mobile.portrait .panel .group{display:none;margin:0}
+  body.mobile.portrait .panel .group.on{display:block}
+  body.mobile.portrait .panel .group.on + .group.on{margin-top:16px}
+  body.mobile.portrait .deco-grid{grid-template-columns:repeat(3,1fr)}
+  body.mobile.portrait .deco-grid .chip{flex-direction:column;gap:2px;padding:10px 4px;text-align:center;font-size:13px}
+  body.mobile.portrait .deco-grid .chip i{font-size:24px}
+  body.mobile.portrait #tabs{display:grid;grid-template-columns:repeat(5,1fr);flex:none;background:#081634f2;border-top:1px solid #ffffff22;padding:6px max(6px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 6px) max(6px,env(safe-area-inset-left))}
   .tab{border:0;background:none;color:#9fb3d9;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:800;padding:6px 0;border-radius:12px}
   .tab span{font-size:22px;line-height:1;filter:grayscale(.6);transition:transform .15s}
   .tab.on{color:#fff;background:#ffffff17}
   .tab.on span{filter:none;transform:scale(1.12)}
   .tab[data-tab=enviar]{color:#ffd36b}
+  /* phone sideways: same three columns as the computer, each side scrolls */
+  body.mobile.landscape .postal-wrap{flex:1;min-height:0;width:100%;grid-template-columns:minmax(170px,1fr) auto minmax(170px,1fr);grid-template-rows:minmax(0,1fr);grid-template-areas:"left card right";gap:10px;align-items:stretch;padding:8px max(10px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 8px) max(10px,env(safe-area-inset-left))}
   body.mobile.landscape .postal-head{display:none}
-  body.mobile.landscape .postal-wrap{flex-direction:row;padding-top:10px}
-  body.mobile.landscape .card-col{flex:1.15;min-width:0}
-  body.mobile.landscape #card{max-height:calc(100dvh - 128px)}
-  body.mobile.landscape .card-col{overflow:auto;max-height:100%}
+  body.mobile.landscape .panel{overflow:auto;min-height:0;padding:12px;-webkit-overflow-scrolling:touch}
+  body.mobile.landscape .side-title{font-size:28px;margin-bottom:8px}
+  body.mobile.landscape .card-col{position:static;overflow:auto;min-height:0;display:flex;flex-direction:column;justify-content:center}
+  body.mobile.landscape #card{width:auto;max-width:100%;max-height:calc(100dvh - 70px);margin:0 auto}
+  body.mobile.landscape .deco-grid{grid-template-columns:1fr}
+  body.mobile.landscape .share-row{grid-template-columns:1fr}
 </style>
 </head>
 <body>
 
 <!-- ===== Game stage (also the animated cover background) ===== -->
+<button class="round-btn" id="musicBtn" aria-label="Música" title="Detener la música">🎵</button>
 <div id="stage">
   <canvas id="game" aria-label="Juego: desliza en trineo y recoge regalos"></canvas>
   <div class="hud">
@@ -217,9 +275,13 @@
 <section id="cover">
   <div class="cover-card">
    <div class="cover-top">
-    <p class="eyebrow">Juego navideño</p>
-    <h1 class="title-font">¡Arma tu Postal Navideña!</h1>
+    <p class="eyebrow">Un cuento de Navidad <button class="narr-btn inline" aria-label="Narración">🔊 Voz</button></p>
+    <h1 class="title-font">La magia del árbol de Navidad</h1>
     <p id="coverText"></p>
+   </div>
+   <div class="story-bar">
+    <button class="btn" id="storyBtn">▶ Escuchar el cuento</button>
+    <button class="skip" id="skipBtn">Saltar</button>
    </div>
    <div class="cover-bottom">
     <div class="level">
@@ -231,8 +293,8 @@
       </div>
       <p class="level-desc" id="levelDesc"></p>
     </div>
-    <button class="btn" id="startBtn">¡Comenzar! ⛷️</button>
-    <p class="how"><span class="k-desk">Salta con <b>Espacio</b>, <b>↑</b> o tocando la pantalla. Esquiva rocas y troncos.</span><span class="k-phone">Toca la pantalla para saltar y otra vez en el aire para el doble salto.</span></p>
+    <button class="btn" id="startBtn">¡Que empiece la aventura! 🛷</button>
+    <p class="how"><span class="k-desk">Salta con <b>Espacio</b>, <b>↑</b> o tocando la pantalla. Esquiva rocas, troncos y estalactitas, y sube a las plataformas de hielo.</span><span class="k-phone">Toca la pantalla para saltar y otra vez en el aire para el doble salto.</span></p>
    </div>
   </div>
 </section>
@@ -240,6 +302,7 @@
 <!-- ===== Info popup (one per gift) ===== -->
 <div class="modal" id="info" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
   <div class="card">
+    <button class="narr-btn" aria-label="Narración">🔊 Voz</button>
     <div class="badge" id="infoIcon">🎄</div>
     <p class="eyebrow" id="infoStep">Regalo 1 de 5</p>
     <h2 class="title-font" id="infoTitle">El árbol</h2>
@@ -250,8 +313,17 @@
   </div>
 </div>
 
-<!-- ===== Finish banner ===== -->
-<div id="finish"><div><canvas id="winAnim" width="480" height="480"></canvas><h2 class="title-font">¡Árbol completo!</h2><p>Ahora termina tu postal</p></div></div>
+<!-- ===== Ending (narrated): the snowman with everything he collected ===== -->
+<div class="modal" id="final" role="dialog" aria-modal="true" aria-labelledby="finalTitle">
+  <div class="card final-card">
+    <button class="narr-btn" aria-label="Narración">🔊 Voz</button>
+    <canvas id="finalScene" width="1200" height="660" aria-label="Mr. Copo junto a su árbol completo"></canvas>
+    <p class="eyebrow">Comparte un poquito de su magia</p>
+    <h2 class="title-font" id="finalTitle">¡La Navidad brilla!</h2>
+    <p class="body" id="finalText"></p>
+    <div class="actions"><button class="btn" id="finalBtn">Crear mi postal ✉️</button></div>
+  </div>
+</div>
 
 <!-- ===== Postcard builder ===== -->
 <section id="postal">
@@ -259,11 +331,21 @@
     <div class="postal-head">
       <p class="eyebrow">Último paso</p>
       <h2 class="title-font">Decora y envía tu postal</h2>
-      <p>Coloca los adornos que ganaste, agrega tu foto o tu logo, escribe tu mensaje y compártela.</p>
+      <p>Elige un fondo, decora con lo que ganaste, agrega tu foto o tu logo y compártela.</p>
     </div>
 
     <div class="card-col">
       <canvas id="card" width="1200" height="900" aria-label="Vista previa de la postal"></canvas>
+      <div class="editbar" id="photobar" hidden>
+        <b>Tu imagen</b>
+        <div class="edit-actions">
+          <button class="tool" data-pact="left" title="Girar a la izquierda">⟲</button>
+          <button class="tool" data-pact="right" title="Girar a la derecha">⟳</button>
+          <button class="tool" data-pact="smaller" title="Más chica">－</button>
+          <button class="tool" data-pact="bigger" title="Más grande">＋</button>
+          <button class="tool" data-pact="reset" title="Como estaba">↺</button>
+        </div>
+      </div>
       <div class="editbar" id="editbar" hidden>
         <b id="selName"></b>
         <div class="swatches" id="selColors"></div>
@@ -274,69 +356,79 @@
           <button class="tool" data-act="delete" title="Borrar">🗑</button>
         </div>
       </div>
-      <p class="tiphint">Arrastra los adornos para moverlos. Toca uno para cambiar su color o tamaño.</p>
+      <p class="tiphint" id="tipLine"></p>
+      <p class="credit">💜 @monis_vrl y @nandobango</p>
     </div>
 
-    <div class="panel">
-      <div class="group" data-tab="fondo">
-        <span class="label">Fondo</span>
-        <div class="chips" id="themeChips"></div>
-      </div>
-
-      <div class="group" data-tab="decorar">
-        <span class="label">Decorar</span>
-        <div class="chips" id="tray"></div>
-        <div class="chips start-row">
-          <button class="chip" id="decoratedBtn">🎄 Árbol decorado</button>
-          <button class="chip" id="blankBtn">⬜ Empezar en blanco</button>
+    <div class="panels">
+      <!-- left: create -->
+      <aside class="panel left">
+        <h3 class="side-title title-font">1 · Crea</h3>
+        <div class="group" data-tab="fondo">
+          <span class="label">Formato</span>
+          <div class="chips" id="fmtChips">
+            <button class="chip on" data-fmt="h">▭ Horizontal</button>
+            <button class="chip" data-fmt="v">▯ Vertical · Instagram</button>
+          </div>
+          <span class="label" style="margin-top:14px">Fondo</span>
+          <div class="chips" id="themeChips"></div>
         </div>
-      </div>
-
-      <div class="group" data-tab="foto">
-        <span class="label">Imagen</span>
-        <div class="chips" id="imgMode">
-          <button class="chip on" data-mode="photo">📷 Foto instantánea</button>
-          <button class="chip" data-mode="logo">🏷️ Logo</button>
+        <div class="group" data-tab="decorar">
+          <span class="label">Decorar</span>
+          <div class="deco-grid" id="tray"></div>
+          <button class="chip restart" id="restartBtn">↺ Empezar de nuevo</button>
         </div>
-        <div class="upload">
-          <label class="btn gold" for="imgInput">Subir imagen</label>
-          <input type="file" id="imgInput" accept="image/*">
-          <button class="chip" id="imgClear" hidden>Quitar</button>
-          <span class="name" id="imgName">Opcional</span>
-        </div>
-      </div>
+      </aside>
 
-      <div class="group" data-tab="msg">
-        <span class="label">Mensaje</span>
-        <div class="chips" id="msgMode">
-          <button class="chip on" data-mode="write">✍️ Escribir mi mensaje</button>
-          <button class="chip" data-mode="sug">💬 Usar uno sugerido</button>
+      <!-- right: personalise and send -->
+      <aside class="panel right">
+        <h3 class="side-title title-font">2 · Personaliza y envía</h3>
+        <div class="group" data-tab="foto">
+          <span class="label">Imagen</span>
+          <div class="chips" id="imgMode">
+            <button class="chip on" data-mode="photo">📷 Foto instantánea</button>
+            <button class="chip" data-mode="logo">🏷️ Logo</button>
+          </div>
+          <div class="upload">
+            <label class="btn gold" for="imgInput">Subir imagen</label>
+            <input type="file" id="imgInput" accept="image/*">
+            <button class="chip" id="imgClear" hidden>Quitar</button>
+            <span class="name" id="imgName">Opcional</span>
+          </div>
         </div>
-        <div class="sugs" id="sugs" hidden></div>
-        <textarea id="msg" maxlength="180" placeholder="Escribe aquí tu mensaje navideño…"></textarea>
-        <div class="count"><span id="msgCount">0</span>/180</div>
-      </div>
 
-      <div class="group" data-tab="msg">
-        <span class="label">Firma</span>
-        <input type="text" id="sign" maxlength="40" placeholder="Tu nombre o el de tu equipo (opcional)">
-      </div>
-
-      <div class="group" data-tab="enviar">
-        <div class="share-row">
-          <button class="btn wa" id="waBtn">WhatsApp</button>
-          <button class="btn" id="shareBtn">Compartir</button>
-          <button class="btn gold" id="dlBtn">Descargar</button>
-          <button class="btn ghost" id="againBtn">Jugar otra vez</button>
+        <div class="group" data-tab="msg">
+          <span class="label">Mensaje</span>
+          <div class="chips" id="msgMode">
+            <button class="chip on" data-mode="write">✍️ Escribir mi mensaje</button>
+            <button class="chip" data-mode="sug">💬 Usar uno sugerido</button>
+          </div>
+          <div class="sugs" id="sugs" hidden></div>
+          <textarea id="msg" maxlength="180" placeholder="Escribe aquí tu mensaje navideño…"></textarea>
+          <div class="count"><span id="msgCount">0</span>/180</div>
         </div>
-        <p class="note" id="shareNote"><span class="k-desk">En el celular, WhatsApp y Compartir envían la imagen directamente. En computadora la descargamos y abrimos WhatsApp para que la adjuntes.</span><span class="k-phone">WhatsApp y Compartir envían tu postal como imagen. Descargar la guarda en tu teléfono.</span></p>
-      </div>
+
+        <div class="group" data-tab="msg">
+          <span class="label">Firma</span>
+          <input type="text" id="sign" maxlength="40" placeholder="Tu nombre o el de tu equipo (opcional)">
+        </div>
+
+        <div class="group" data-tab="enviar">
+          <div class="share-row">
+            <button class="btn wa" id="waBtn">WhatsApp</button>
+            <button class="btn" id="shareBtn">Compartir</button>
+            <button class="btn gold" id="dlBtn">Descargar</button>
+            <button class="btn ghost" id="againBtn">Jugar otra vez</button>
+          </div>
+          <p class="note" id="shareNote"><span class="k-desk">En el celular, WhatsApp y Compartir envían la imagen directamente. En computadora la descargamos y abrimos WhatsApp para que la adjuntes.</span><span class="k-phone">WhatsApp y Compartir envían tu postal como imagen. Descargar la guarda en tu teléfono.</span></p>
+        </div>
+      </aside>
     </div>
   </div>
-  <!-- phone only: one section of the editor at a time -->
+  <!-- phone upright only: one section at a time -->
   <nav id="tabs" aria-label="Secciones de la postal">
-    <button class="tab" data-tab="decorar"><span>🎄</span>Decorar</button>
     <button class="tab" data-tab="fondo"><span>🖼️</span>Fondo</button>
+    <button class="tab" data-tab="decorar"><span>🎄</span>Decorar</button>
     <button class="tab" data-tab="foto"><span>📷</span>Foto</button>
     <button class="tab" data-tab="msg"><span>✍️</span>Mensaje</button>
     <button class="tab" data-tab="enviar"><span>📤</span>Enviar</button>
@@ -354,26 +446,39 @@
 
   const ITEMS = [
     { id:'arbol', icon:'🎄', color:'#1f8a5a', ribbon:'#f4c430', hover:0,
-      title:'El árbol', q:'¿Por qué se coloca un árbol?',
-      body:'Los árboles que siguen verdes en pleno invierno, como el pino y el abeto, simbolizaban la vida y la esperanza de que volvería la primavera. La costumbre de decorarlos dentro de casa nació en Alemania alrededor del siglo XVI y desde ahí viajó por todo el mundo.',
-      fact:'En México se popularizó durante el siglo XX y hoy convive con el Nacimiento y las posadas.' },
+      title:'Un árbol lleno de esperanza', q:'Todo comenzó hace siglos, en pleno invierno.',
+      body:"Nuestra historia comienza hace muchos siglos, cuando los inviernos parecían interminables.\nMientras otros árboles perdían sus hojas, los pinos y abetos conservaban su hermoso color verde, recordándoles a las personas que la primavera volvería.\nSiglos después, en tierras alemanas, las familias comenzaron a llevar estos árboles a sus hogares para celebrar la Navidad.\nY así comenzó una tradición que viajaría por todo el mundo.",
+      fact:'Los primeros árboles navideños se adornaban con frutas, dulces y figuras de papel. ¡Muy distintos a los de hoy!' },
     { id:'esferas', icon:'🔴', color:'#c8102e', ribbon:'#ffffff', hover:45,
-      title:'Las esferas', q:'¿De dónde vienen?',
-      body:'Las primeras decoraciones del árbol eran manzanas reales, que recordaban el fruto del paraíso. Con el tiempo, artesanos del vidrio en Alemania empezaron a soplar esferas brillantes para sustituirlas. Representan los buenos deseos y la abundancia para el año que viene.',
-      fact:'En Tlalpujahua, Michoacán, se fabrican a mano millones de esferas cada año.' },
+      title:'Pequeñas joyas de Navidad', q:'El árbol comenzó a llenarse de color.',
+      body:"Pero aquellos árboles necesitaban un poquito de color.\nLas familias comenzaron a decorarlos con manzanas, nueces y dulces.\nEn un pequeño pueblo de Alemania llamado Lauscha, los artesanos del vidrio dieron vida a delicados adornos brillantes.\nCon el tiempo, estas pequeñas joyas viajaron de hogar en hogar, llenando los árboles de colores, recuerdos e ilusión.",
+      fact:'En México, Tlalpujahua, Michoacán, es famoso por sus esferas artesanales. Cada una lleva un poquito de tradición.' },
     { id:'luces', icon:'💡', color:'#f4c430', ribbon:'#c8102e', hover:90,
-      title:'Las luces', q:'¿Qué significan?',
-      body:'Antes de la electricidad, los árboles se iluminaban con pequeñas velas. Las luces simbolizan la luz que vence a la oscuridad en las noches más largas del año. En 1882 se encendió en Nueva York uno de los primeros árboles con luces eléctricas.',
-      fact:'Hoy las luces LED gastan muchísima menos energía que aquellos primeros focos.' },
+      title:'Una luz en la oscuridad', q:'La tradición cruzó fronteras y empezó a brillar.',
+      body:"Poco a poco, la magia del árbol cruzó fronteras.\nEn 1848, una ilustración de la reina Victoria y su familia reunida alrededor de un árbol navideño ayudó a popularizar esta tradición en Gran Bretaña.\nLos árboles, que antes brillaban con pequeñas velas, comenzaron a iluminarse con luces eléctricas.\nY aquella antigua costumbre llegó a encender hogares y plazas de todo el mundo.",
+      fact:'Encender las luces del árbol se convirtió en un momento esperado de la Navidad, en hogares y plazas de muchas ciudades.' },
     { id:'regalos', icon:'🎁', color:'#2f6fd6', ribbon:'#f4c430', hover:20,
-      title:'Regalos bajo el árbol', q:'¿Por qué los ponemos ahí?',
-      body:'Dar regalos recuerda los presentes que los Reyes Magos llevaron al Niño Jesús y la generosidad de San Nicolás, un obispo famoso por ayudar en secreto a quien lo necesitaba. Ponerlos bajo el árbol convierte la espera en parte de la celebración.',
-      fact:'En México muchas familias abren regalos en Navidad y otras el 6 de enero, Día de Reyes.' },
+      title:'El regalo de compartir', q:'Cada familia hizo suyo el árbol.',
+      body:"Pronto, las familias encontraron bajo las ramas del árbol un lugar para guardar pequeñas sorpresas.\nInspiradas por historias de generosidad, como las de San Nicolás y los Reyes Magos, hicieron de los regalos una forma de expresar su cariño.\nPorque algunos de los recuerdos más hermosos de la Navidad nacen cuando compartimos momentos con quienes queremos.",
+      fact:'En México, el árbol comparte las fiestas con los nacimientos, las posadas y los regalos del Día de Reyes.' },
     { id:'estrella', icon:'⭐', color:'#8a3ed6', ribbon:'#f4c430', hover:70,
-      title:'La estrella', q:'¿Por qué se usa y qué significa?',
-      body:'La estrella en la punta del árbol representa la Estrella de Belén, que según la tradición guió a los Reyes Magos. Se coloca al final, como el toque que completa el árbol, y simboliza guía, fe y esperanza.',
-      fact:'En algunas casas se corona el árbol con un ángel en lugar de una estrella.' },
+      title:'Una estrella para todos', q:'De una tradición local a un símbolo mundial.',
+      body:"Solo faltaba un último detalle.\nEn lo más alto del árbol, una estrella recordaba la historia de Belén y simbolizaba la esperanza.\nHoy, después de tantos siglos, millones de árboles brillan en diferentes rincones del planeta. Cada uno tiene sus propios colores, historias y tradiciones.",
+      fact:'La magia continúa contigo: coloca la estrella, crea tu postal y comparte la alegría de estas fiestas.' },
   ];
+
+  // Narration, one file per screen (assets/sound/). The text on screen writes itself at the pace of the voice.
+  const NARRATION = {
+    intro: 'assets/sound/NarracionP1_es.mp3',
+    items: ['assets/sound/NarracionP2_es.mp3', 'assets/sound/NarracionP3_es.mp3', 'assets/sound/NarracionP4_es.mp3', 'assets/sound/NarracionP5_es.mp3', 'assets/sound/NarracionP6_es.mp3'],
+    final: 'assets/sound/NarracionP7_es.mp3',
+  };
+  // When each piece of text is spoken: [seconds, characters typed] pairs, measured from the pauses in each audio.
+  // If an audio is re-recorded, the text falls back to following the audio length evenly.
+  const NARR_SYNC = {"intro":[[0.06,0],[2.03,32],[4.28,32],[6.31,68],[6.87,68],[8.63,98],[8.94,98],[11.0,129],[11.83,129],[15.04,175],[15.44,175],[17.19,204],[17.89,204],[21.7,263],[22.72,263],[27.6,348]],"i1":[[0.26,0],[2.35,45],[2.79,45],[6.02,106],[6.4,106],[9.36,167],[10.32,167],[11.13,187],[11.43,187],[12.41,208],[12.88,208],[17.19,294],[17.99,294],[21.75,367],[23.08,367],[26.41,427]],"i2":[[0.18,0],[4.2,68],[4.97,68],[7.71,122],[8.07,122],[11.96,191],[13.06,191],[13.82,205],[14.18,205],[17.01,256],[17.39,256],[19.07,287],[19.35,287],[20.02,296],[20.33,296],[20.97,305],[22.17,305],[23.01,319],[23.31,319],[25.58,359]],"i3":[[0.15,0],[1.91,38],[2.23,38],[10.26,198],[11.09,198],[11.74,211],[12.03,211],[14.01,251],[14.47,251],[16.94,297],[17.92,297],[22.71,377]],"i4":[[0.15,0],[5.71,100],[6.53,100],[11.01,183],[11.41,183],[14.51,241],[15.59,241],[18.6,300],[19.01,300],[21.96,355]],"i5":[[0.33,0],[3.13,47],[3.88,47],[5.45,71],[5.95,71],[8.32,104],[8.59,104],[10.15,129],[11.02,129],[13.17,160],[13.58,160],[17.12,224],[17.75,224],[19.69,260],[19.97,260],[21.48,285]],"final":[[0.24,0],[4.9,75],[5.89,75],[7.71,105],[8.41,105],[10.77,145],[11.33,145],[12.21,161],[12.61,161],[13.6,179],[13.93,179],[16.01,219],[16.81,219],[17.27,226],[17.66,226],[19.07,253],[19.46,253],[22.25,304],[23.28,304],[24.31,320]]};
+  const MUSIC_SRC = 'assets/sound/musica-loop.m4a';
+  // Text shown while NarracionP7 plays (each \n starts a new line).
+  const FINAL_TEXT = 'Y esta noche, Mr. Copo ha encontrado todo lo necesario para crear el suyo.\nNuestra aventura termina aquí, pero la tuya está a punto de comenzar.\nDecora tu árbol, escribe un deseo y crea una postal para alguien especial.\nQuizá, en algún rincón del mundo, tu mensaje sea el comienzo de un hermoso recuerdo.\n¡Feliz Navidad!';
 
   const SUGGESTIONS = [
     'Que esta Navidad llene tu casa de luz, abrazos y momentos que se queden para siempre. ¡Felices fiestas!',
@@ -389,11 +494,13 @@
   const JUMP_V = 580;          // first jump
   const AIR_JUMP_V = 500;      // second jump in the air
   // Difficulty presets — picked on the cover. speed/max in px/s, gap = space
-  // between obstacles, stun = seconds dazed after a crash, hover = gift height multiplier.
+  // between obstacles, stun = seconds dazed after a crash, hover = gift height multiplier,
+  // giftGap = extra distance before the next gift appears, plat / ice = share of ice platforms
+  // and falling icicles among the obstacles.
   const DIFFICULTY = {
-    facil:   { label: 'Fácil',   speed: 250, max: 380, gap: [850, 1450], stun: 0.6, hover: 0.5 },
-    normal:  { label: 'Normal',  speed: 300, max: 470, gap: [520, 1000], stun: 0.9, hover: 1 },
-    dificil: { label: 'Difícil', speed: 360, max: 570, gap: [380, 720],  stun: 1.2, hover: 1.25 },
+    facil:   { label: 'Fácil',   speed: 250, max: 380, gap: [640, 1100], stun: 0.6, hover: 0.5,  giftGap: 1700, plat: .16, ice: .12 },
+    normal:  { label: 'Normal',  speed: 300, max: 470, gap: [400, 760],  stun: 0.9, hover: 1,    giftGap: 2400, plat: .2,  ice: .2 },
+    dificil: { label: 'Difícil', speed: 360, max: 570, gap: [300, 560],  stun: 1.2, hover: 1.25, giftGap: 3100, plat: .22, ice: .28 },
   };
   let D = DIFFICULTY.normal;
 
@@ -416,6 +523,7 @@
     pfondo2:  'assets/postal/fondo-2.png',
     pfondo3:  'assets/postal/fondo-3.png',
     pfondo4:  'assets/postal/fondo-4.png',
+    pfondo5:  'assets/postal/fondo-5.png',
     arbol:    'assets/postal/arbol.png',
     esfera:   'assets/postal/esfera.png',     // white/light grey: gets tinted
     luces:    'assets/postal/luces.png',      // white/light grey: gets tinted
@@ -470,15 +578,15 @@
   const $ = s => document.querySelector(s);
   const cvs = $('#game'), ctx = cvs.getContext('2d');
   const slotsEl = $('#slots');
-  $('#coverText').textContent = `Ayuda a ${HERO} a conseguir todo para su árbol de Navidad. Deslízate por la montaña en trineo y recoge los ${ITEMS.length} regalos: cada uno esconde una tradición navideña.`;
-  $('#needsLabel').textContent = `${HERO} necesita`;
+  $('#coverText').textContent = `Era una fría noche de diciembre. La nieve cubría las montañas y las estrellas iluminaban el cielo.\nMientras todos preparaban sus hogares para celebrar la Navidad, ${HERO} se preguntaba algo…\n¿Alguna vez te has preguntado por qué decoramos un árbol cada Navidad?\nAcompáñalo en una aventura para descubrir los secretos de esta maravillosa tradición.`;
+  $('#needsLabel').textContent = `La historia del árbol`;
   ITEMS.forEach(it => { const d = document.createElement('div'); d.className = 'slot'; d.textContent = it.icon; d.title = it.title; slotsEl.appendChild(d); });
 
   /* =====================================================================
      AUDIO (tiny WebAudio blips, no files)
      ===================================================================== */
   let actx = null, muted = false;
-  function audio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } return actx; }
+  function audio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (actx && actx.state === 'suspended') actx.resume().catch(() => {}); return actx; }
   function tone(freq, dur, type = 'sine', vol = .15, delay = 0, slideTo = 0) {
     const a = audio(); if (!a || muted) return;
     const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
@@ -492,7 +600,10 @@
     chime: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, .5, 'triangle', .12, i * .09)),
     thud: () => { tone(140, .25, 'triangle', .22, 0, 60); tone(90, .3, 'sine', .15, .02, 50); },
     win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .7, 'triangle', .12, i * .12)),
+    click: () => { tone(1318, .09, 'triangle', .05); tone(1976, .12, 'sine', .03, .035); },
   };
+  // soft bell on every button press (skip the ones that already make their own sound)
+  document.addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled && b.id !== 'muteBtn') sfx.click(); }, true);
   $('#muteBtn').addEventListener('click', e => { muted = !muted; e.currentTarget.textContent = muted ? '🔇' : '🔊'; e.currentTarget.blur(); });
 
   /* =====================================================================
@@ -543,6 +654,7 @@
     S.t = 0;
     S.p = { x: 0, y: groundY(0), vy: 0, vx: mode === 'attract' ? 190 : D.speed, ground: true, jumps: 0, angle: 0, stun: 0, anim: 'desliza', animT: 0 };
     S.obs = [];
+    S.plats = [];
     S.nextObs = 1300;
     S.gift = null;
     S.collected = 0;
@@ -554,22 +666,43 @@
 
   function spawnGift(ahead) {
     const it = ITEMS[S.collected];
-    const x = S.p.x + (ahead || VW + 250);
+    let x = S.p.x + (ahead || VW + D.giftGap);
+    // never inside an ice-platform section
+    for (const pl of S.plats) if (x > pl.x0 - 200 && x < pl.x1 + 200) x = pl.x1 + 260;
     S.gift = { x, idx: S.collected, hover: it.hover * D.hover, t: 0 };
     // keep obstacles away from the gift
     S.obs = S.obs.filter(o => Math.abs(o.x - x) > 240);
   }
+
+  function obstacle(x, type) {
+    if (type === 'ice') return { x, type, w: 26, h: 44, hit: false, seed: Math.random() * 100, state: 'wait', y: -70, vy: 0, wob: 0 };
+    return { x, type, w: type === 'rock' ? 46 : 54, h: type === 'rock' ? 30 : 26, hit: false, seed: Math.random() * 100 };
+  }
+  const platAt = x => S.plats.find(pl => x >= pl.x0 && x <= pl.x1);
 
   function spawnObstacles() {
     if (S.mode !== 'play') return;
     while (S.nextObs < S.p.x + VW + 300) {
       let x = S.nextObs;
       if (S.gift && Math.abs(S.gift.x - x) < 240) x = S.gift.x + 260;
-      const type = Math.random() < 0.55 ? 'rock' : 'log';
-      S.obs.push({ x, type, w: type === 'rock' ? 46 : 54, h: type === 'rock' ? 30 : 26, hit: false, seed: Math.random() * 100 });
+      const r = Math.random();
+      if (r < D.plat && !(S.gift && S.gift.x > x - 300 && S.gift.x < x + 700)) {
+        // ice platform with two obstacles underneath: ride over them
+        // flat slab: ~85px over the snow where you jump on (one jump reaches 112px), and always above the snow under it
+        const len = rand(300, 420), x0 = x, x1 = x + len, g0 = groundY(x0);
+        let minG = Infinity; for (let k = x0; k <= x1; k += 12) minG = Math.min(minG, groundY(k));
+        const top = Math.min(g0 - rand(72, 90), minG - 48);
+        if (g0 - top > 100) { S.obs.push(obstacle(x, 'rock')); S.nextObs = x + rand(D.gap[0], D.gap[1]); continue; }   // hill too steep here: no slab
+        S.plats.push({ x0, x1, y: top, seed: Math.random() * 100 });
+        [.33, .7].forEach(f => { const t = Math.random() < .5 ? 'rock' : 'log'; S.obs.push(obstacle(x0 + len * f, t)); });
+        S.nextObs = x1 + rand(D.gap[0], D.gap[1]);
+        continue;
+      }
+      S.obs.push(obstacle(x, r < D.plat + D.ice ? 'ice' : Math.random() < 0.55 ? 'rock' : 'log'));
       S.nextObs = x + rand(D.gap[0], D.gap[1]);
     }
     S.obs = S.obs.filter(o => o.x > S.p.x - VW);
+    S.plats = S.plats.filter(pl => pl.x1 > S.p.x - VW);
   }
 
   /* =====================================================================
@@ -578,12 +711,13 @@
   function jump() {
     const p = S.p;
     if (S.mode !== 'play' || S.paused || p.stun > 0) return;
-    if (p.ground) { p.vy = -JUMP_V; p.ground = false; p.jumps = 1; sfx.jump(); burst(p.x - 20, p.y, 8, '#ffffff'); }
+    if (p.ground) { p.vy = -JUMP_V; p.ground = false; p.plat = null; p.jumps = 1; sfx.jump(); burst(p.x - 20, p.y, 8, '#ffffff'); }
     else if (p.jumps < 2) { p.vy = -AIR_JUMP_V; p.jumps = 2; sfx.jump(); burst(p.x - 10, p.y - 20, 6, '#dff0ff'); }
   }
   addEventListener('keydown', e => {
     if (e.target.matches && e.target.matches('input,textarea')) return;
-    if ($('#info').classList.contains('open')) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeInfo(); } return; }
+    const open = ['info', 'final'].find(id => $('#' + id).classList.contains('open'));
+    if (open) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ({ info: closeInfo, final: closeFinal })[open](); } return; }
     if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
       if (S.mode === 'play') { e.preventDefault(); jump(); }
     }
@@ -627,18 +761,24 @@
     p.x += p.vx * dt;
 
     // vertical
+    if (p.ground && p.plat && (p.x > p.plat.x1 || p.x < p.plat.x0)) { p.plat = null; p.ground = false; p.vy = 0; p.jumps = 1; }   // slid off the end
     if (p.ground) {
-      p.y = groundY(p.x);
-      p.angle = Math.atan(slopeAt(p.x));
-      if (Math.random() < dt * 30) burst(p.x - 40, p.y, 1, '#ffffff', .6);
-      S.trail.push({ x: p.x - 30, y: groundY(p.x - 30) });
+      if (p.plat) { p.y = p.plat.y; p.angle += (0 - p.angle) * Math.min(1, dt * 10); S.trail.push(null); if (Math.random() < dt * 20) burst(p.x - 40, p.y, 1, '#e6f6ff', .5); }
+      else {
+        p.y = groundY(p.x);
+        p.angle = Math.atan(slopeAt(p.x));
+        if (Math.random() < dt * 30) burst(p.x - 40, p.y, 1, '#ffffff', .6);
+        S.trail.push({ x: p.x - 30, y: groundY(p.x - 30) });
+      }
     } else {
+      const prevY = p.y;
       p.vy += GRAVITY * dt;
       p.y += p.vy * dt;
       p.angle += (Math.max(-.5, Math.min(.5, p.vy / 1400)) - p.angle) * Math.min(1, dt * 6);
       S.trail.push(null);
-      const gy = groundY(p.x);
-      if (p.y >= gy) { p.y = gy; p.vy = 0; p.ground = true; p.jumps = 0; burst(p.x - 10, gy, 10, '#ffffff', .9); }
+      const pl = p.stun > 0 ? null : platAt(p.x), gy = groundY(p.x);
+      if (pl && p.vy >= 0 && prevY <= pl.y + 4 && p.y >= pl.y) { p.y = pl.y; p.vy = 0; p.ground = true; p.plat = pl; p.jumps = 0; burst(p.x - 10, pl.y, 8, '#dff3ff', .8); }
+      else if (p.y >= gy) { p.y = gy; p.vy = 0; p.ground = true; p.plat = null; p.jumps = 0; burst(p.x - 10, gy, 10, '#ffffff', .9); }
     }
     if (S.trail.length > 260) S.trail.splice(0, S.trail.length - 260);
 
@@ -650,12 +790,28 @@
     // obstacles
     spawnObstacles();
     for (const o of S.obs) {
+      if (o.type === 'ice' && o.state !== 'stuck') {
+        const gy = groundY(o.x);
+        if (o.state === 'wait' && o.x - p.x < Math.max(260, p.vx * 1.25)) { o.state = 'shake'; o.wob = 0; o.y = 6; }
+        else if (o.state === 'shake') { o.wob += dt; if (o.wob > .45) o.state = 'fall'; }
+        else if (o.state === 'fall') {
+          o.vy += 1900 * dt; o.y += o.vy * dt;
+          const tip = o.y + 62;
+          if (!o.hit && p.stun <= 0 && Math.abs(o.x - p.x) < 26 && tip > p.y - 105 && o.y < p.y) {
+            o.hit = true; p.stun = D.stun; p.vy = Math.min(p.vy, -160); p.ground = false; p.plat = null; p.jumps = 2;
+            S.shake = .35; sfx.thud(); buzz(70); burst(o.x, p.y - 80, 22, '#cdeeff', 1.3); toast('¡Una estalactita de hielo!');
+          }
+          if (tip >= gy + 10) { o.state = 'stuck'; o.y = gy + 10 - 62; S.shake = Math.max(S.shake, .12); burst(o.x, gy, 16, '#dff3ff', 1); sfx.thud(); }
+        }
+        continue;
+      }
       if (o.hit || p.stun > 0) continue;
       const top = groundY(o.x) - o.h;
       if (Math.abs(o.x - p.x) < o.w / 2 + 24 && p.y > top + 8) {
         o.hit = true; p.stun = D.stun; p.vy = Math.min(p.vy, -200); p.ground = false; p.jumps = 2;
-        S.shake = .35; sfx.thud(); buzz(70); burst(o.x, top, 18, o.type === 'rock' ? '#9aa7b8' : '#8a5a33', 1.2); burst(o.x, top, 14, '#ffffff', 1.2);
-        toast(o.type === 'rock' ? '¡Auch, una roca!' : '¡Cuidado con los troncos!');
+        p.plat = null;
+        S.shake = .35; sfx.thud(); buzz(70); burst(o.x, top, 18, { rock: '#9aa7b8', log: '#8a5a33', ice: '#cdeeff' }[o.type], 1.2); burst(o.x, top, 14, '#ffffff', 1.2);
+        toast({ rock: '¡Auch, una roca!', log: '¡Cuidado con los troncos!', ice: '¡Hielo en el camino!' }[o.type]);
       }
     }
 
@@ -666,7 +822,7 @@
       const gx = g.x, gy = groundY(g.x) - 60 - g.hover + Math.sin(g.t * 3) * 6;
       const px = p.x, py = p.y - 50;
       if (Math.hypot(gx - px, gy - py) < 52) collect(gx, gy);
-      else if (g.x < p.x - 90) { spawnGift(VW + 150); toast('¡Se escapó! Ahí viene otro 🎁'); }
+      else if (g.x < p.x - 90) { spawnGift(VW + 400); toast('¡Se escapó! Ahí viene otro 🎁'); }
     }
 
     // particles
@@ -702,46 +858,214 @@
   function openInfo(it, n) {
     S.paused = true;
     $('#infoIcon').textContent = it.icon;
-    $('#infoStep').textContent = `Regalo ${n} de ${ITEMS.length}`;
+    $('#infoStep').textContent = `Capítulo ${n} de ${ITEMS.length}`;
     $('#infoTitle').textContent = it.title;
     $('#infoQ').textContent = it.q;
-    $('#infoBody').textContent = it.body;
+    narrate($('#infoBody'), it.body, NARRATION.items[n - 1], null, NARR_SYNC['i' + n]);
+    music.level('popup');
     $('#infoFact').textContent = it.fact;
-    $('#infoBtn').textContent = n === ITEMS.length ? '¡Coronar el árbol! ⭐' : '¡Lo pongo en el árbol!';
+    $('#infoBtn').textContent = n === ITEMS.length ? '¡Coronar el árbol! ⭐' : '¡Sigamos la aventura!';
     $('#info').classList.add('open');
     setTimeout(() => $('#infoBtn').focus(), 50);
   }
 
   function closeInfo() {
+    stopNarration();
     $('#info').classList.remove('open');
     last = performance.now();
+    music.level('game');
     if (S.collected >= ITEMS.length) return finish();
     S.paused = false;
     spawnGift();
   }
   $('#infoBtn').addEventListener('click', closeInfo);
 
-  // Win animation shown inside the "¡Árbol completo!" banner
-  const wc = $('#winAnim').getContext('2d'); let winT = 0;
-  function drawWin(dt) {
-    winT += dt;
-    wc.setTransform(1, 0, 0, 1, 0, 0); wc.clearRect(0, 0, 480, 480);
-    if (has('gana')) drawFrame(wc, 'gana', winT, 240, 470, 460);
-    else { wc.translate(240, 460); wc.scale(2, 2); wc.translate(0, -Math.abs(Math.sin(winT * 6)) * 14); drawSnowman(wc, winT, { sled: false, wave: 1 }); }
+  /* =====================================================================
+     NARRATION — one <audio> reused for every screen (so phones allow it after
+     the first tap). The text is typed in step with the voice; with the voice
+     off it types on its own. Tap the text to show it all at once.
+     ===================================================================== */
+  const narr = new Audio(); narr.preload = 'auto'; narr.volume = 1;
+  // the voice is boosted past the browser's 100% through a gain + limiter, once sound is unlocked.
+  // (Only when the game is served from a website: a local file can't be routed this way.)
+  let narrBoosted = false;
+  function boostNarration() {
+    if (narrBoosted || location.protocol === 'file:') return;
+    const a = audio(); if (!a || a.state !== 'running') return;
+    try {
+      const src = a.createMediaElementSource(narr), g = a.createGain(), lim = a.createDynamicsCompressor();
+      g.gain.value = 1.7; lim.threshold.value = -6; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = .003; lim.release.value = .15;
+      src.connect(g).connect(lim).connect(a.destination); narrBoosted = true;
+    } catch (e) {}
   }
 
+  /* MUSIC — one looping track; its volume follows the screen (louder on the cover,
+     soft while riding, softer under a narrated popup). Browsers start it on the first tap. */
+  const music = (() => {
+    const el = new Audio(MUSIC_SRC); el.loop = true; el.preload = 'auto';
+    const LEVEL = { cover: .18, story: .11, game: .06, popup: .04, final: .09, postal: .14 };
+    let on = localStorage.getItem('musica') !== 'off', target = LEVEL.cover, vol = 0, gain = null, raf = 0;
+    // iPhone ignores audio.volume, so there the track goes through a gain node (works when served, not from a local file)
+    const iOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    function apply() { if (gain) gain.gain.value = vol; else el.volume = vol; }
+    function fade() {
+      vol += (target - vol) * .08; if (Math.abs(target - vol) < .004) vol = target;
+      apply(); raf = vol !== target ? requestAnimationFrame(fade) : 0;
+    }
+    function level(k) { target = LEVEL[k] ?? target; if (!raf) raf = requestAnimationFrame(fade); }
+    function start() {
+      if (!on) return;
+      if (iOS && !gain && location.protocol !== 'file:') { const a = audio(); if (a) { try { const n = a.createMediaElementSource(el); gain = a.createGain(); n.connect(gain).connect(a.destination); } catch (e) {} } }
+      apply(); el.play().then(() => level(), () => {});
+    }
+    function button() { const b = $('#musicBtn'); b.classList.toggle('off', !on); b.title = on ? 'Detener la música' : 'Poner música'; }
+    $('#musicBtn').addEventListener('click', e => {
+      on = !on; localStorage.setItem('musica', on ? 'on' : 'off'); button(); e.currentTarget.blur();
+      if (on) start(); else el.pause();
+    });
+    button();
+    // first tap anywhere starts the music
+    const kick = () => { start(); window.removeEventListener('pointerdown', kick, true); window.removeEventListener('keydown', kick, true); };
+    window.addEventListener('pointerdown', kick, true); window.addEventListener('keydown', kick, true);
+    return { start, level };
+  })();
+  let narrOn = localStorage.getItem('narracion') !== 'off', typing = null;
+  function narrButtons() { document.querySelectorAll('.narr-btn').forEach(b => { b.textContent = narrOn ? '🔊 Voz' : '🔇 Voz'; b.classList.toggle('off', !narrOn); b.title = narrOn ? 'Silenciar la narración' : 'Activar la narración'; }); }
+  narrButtons();
+  document.querySelectorAll('.narr-btn').forEach(b => b.addEventListener('click', e => {
+    narrOn = !narrOn; localStorage.setItem('narracion', narrOn ? 'on' : 'off'); narrButtons(); e.currentTarget.blur();
+    if (!narrOn) narr.pause();
+    else if (typing && typing.n < typing.text.length && typing.src) {
+      if (narr.src.indexOf(typing.src.split('/').pop()) < 0) narr.src = typing.src;
+      const go = () => { if (narr.duration) narr.currentTime = narr.duration * typing.n / typing.text.length; narr.play().catch(() => {}); };
+      narr.readyState >= 1 ? go() : narr.addEventListener('loadedmetadata', go, { once: true });
+    }
+  }));
+  function syncAt(keys, t) {
+    if (t <= keys[0][0]) return 0;
+    for (let i = 1; i < keys.length; i++) if (t < keys[i][0]) { const [t0, c0] = keys[i - 1], [t1, c1] = keys[i]; return c0 + (c1 - c0) * (t - t0) / (t1 - t0); }
+    return keys[keys.length - 1][1];
+  }
+  function narrate(el, text, src, onDone, sync) {
+    stopNarration();
+    el.innerHTML = '<span class="typed"></span><span class="untyped"></span>';
+    el.classList.add('typing');
+    typing = { el, text, src, typed: el.firstChild, rest: el.lastChild, n: 0, last: performance.now(), wait: 0, onDone, sync: sync && sync[sync.length - 1][1] === text.length ? sync : null };
+    el.onclick = () => { if (typing && typing.el === el) typing.n = text.length; };
+    showTyped();
+    boostNarration();
+    if (narrOn && src) { narr.src = src; narr.currentTime = 0; return narr.play().then(() => true, () => { if (typing) typing.wait = 99; return false; }).finally(() => requestAnimationFrame(typeStep)); }
+    requestAnimationFrame(typeStep);
+  }
+  function showTyped() { const t = typing, k = Math.floor(t.n); t.typed.textContent = t.text.slice(0, k); t.rest.textContent = t.text.slice(k); }
+  function typeStep(ts) {
+    const t = typing; if (!t) return;
+    const dt = Math.min(.1, (ts - t.last) / 1000); t.last = ts;
+    const len = t.text.length;
+    if (narrOn && t.src && !narr.ended && t.wait < 1.5) {
+      if (!narr.paused && narr.duration > 0) t.n = Math.max(t.n, Math.min(len, t.sync ? syncAt(t.sync, narr.currentTime) : len * narr.currentTime / (narr.duration * .96)));
+      else t.wait += dt;                                   // still loading: hold
+    } else if (narrOn && narr.ended) t.n = len;
+    else t.n = Math.min(len, t.n + 55 * dt);               // voice off: type on its own
+    showTyped();
+    if (t.n < len) requestAnimationFrame(typeStep);
+    else { t.el.classList.remove('typing'); typing = null; if (t.onDone) t.onDone(); }
+  }
+  function stopNarration() { narr.pause(); if (typing) typing.el.classList.remove('typing'); typing = null; }
+
+  // ---- intro: the story is narrated on the cover; level + start appear when it ends ----
+  const coverReady = () => { $('#cover').classList.add('ready'); music.level('cover'); };
+  function tellStory() {
+    music.level('story'); music.start();
+    const el = $('#coverText'), text = el.dataset.text;
+    return narrate(el, text, NARRATION.intro, coverReady, NARR_SYNC.intro);
+  }
+  function startStory() {
+    const el = $('#coverText');
+    el.dataset.text = el.textContent;
+    if (!narrOn) { $('.story-bar').style.display = 'none'; tellStory(); return; }
+    // browsers only allow sound after a tap: try anyway, else wait for "Escuchar el cuento"
+    const p = tellStory();
+    if (p) p.then(ok => {
+      if (ok) $('.story-bar').style.display = 'none';
+      else { stopNarration(); el.innerHTML = '<span class="untyped"></span>'; el.firstChild.textContent = el.dataset.text; }
+    });
+  }
+  $('#storyBtn').addEventListener('click', () => {
+    audio(); $('.story-bar').style.display = 'none';
+    if (!narrOn) { narrOn = true; localStorage.setItem('narracion', 'on'); narrButtons(); }
+    tellStory();
+  });
+  $('#skipBtn').addEventListener('click', () => { stopNarration(); $('#coverText').textContent = $('#coverText').dataset.text; coverReady(); });
+
+  // ---- ending: Mr. Copo beside his finished tree, narrated ----
+  const fc = $('#finalScene').getContext('2d'), FW = 1200, FH = 660, FOFF = 250;
+  let finalList = [], finalT0 = 0, finalRaf = 0;
+  function finalLayout() {
+    const t0 = now() + .2, t = { type: 'arbol', x: 470, y: FGROUND, s: 1, anim: { kind: 'grow', t0, dur: 1.4 } }, sh = treeShape(t), list = [t];
+    for (let i = 0; i < 4; i++) {
+      const y = sh.top + sh.h * (.25 + i * .17), half = (y - sh.top) * .58;
+      list.push({ type: 'luces', x: t.x, y, s: half * 2 / 240, color: 'multi', anim: { kind: 'reveal', t0: t0 + 1.2 + i * .3, dur: .8 } });
+    }
+    const placed = [];
+    for (let i = 0; i < 12; i++) {
+      let x = t.x, y = sh.bottom - 60, best = -1;
+      for (let k = 0; k < 50; k++) {
+        const yy = sh.top + (.24 + Math.random() * .7) * (sh.bottom - sh.top), xx = t.x + (Math.random() * 2 - 1) * sh.half(yy) * .8;
+        const d = Math.min(999, ...placed.map(p => Math.hypot(p.x - xx, p.y - yy)));
+        if (d > best) { x = xx; y = yy; best = d; }
+      }
+      placed.push({ x, y });
+      list.push({ type: 'esfera', x, y, s: .7 + Math.random() * .35, color: PALETTE[[0, 1, 2, 3, 5][i % 5]], anim: { kind: 'drop', from: -60, t0: t0 + 2.2 + i * .1, dur: .9 } });
+    }
+    list.push({ type: 'estrella', x: t.x, y: sh.top - 4, s: 1, anim: { kind: 'spin', from: -120, t0: t0 + 3.6, dur: 1.1 } });
+    [[-110, 52, '#c8102e'], [95, 44, '#2f6fd6'], [-40, 36, '#8a3ed6'], [150, 30, '#f4c430']].forEach(([o, sz, col], i) =>
+      list.push({ type: 'regalo', x: t.x + o, y: FGROUND, s: sz / 56, color: col, anim: { kind: 'drop', from: -80, t0: t0 + 4.2 + i * .2, dur: 1 } }));
+    sparkles(t.x, sh.top, { n: 24, delay: 4.5 - (now() - t0 + .2), power: 1.2 });
+    return list;
+  }
+  function drawFinal(dt) {
+    const c = fc, T = THEMES[0];
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    drawBackground(c, T, 1200, 900, 120);
+    c.translate(0, -FOFF);
+    const g = c.createLinearGradient(0, 780, 0, 900); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#d4e4f6');
+    c.fillStyle = g; c.beginPath(); c.moveTo(0, 920);
+    for (let x = 0; x <= FW; x += 10) c.lineTo(x, 805 - 14 * Math.sin(x * .006 + .5) - 7 * Math.sin(x * .019));
+    c.lineTo(FW, 920); c.fill();
+    for (const st of finalList) drawSticker(c, st);
+    // Mr. Copo celebrating next to the tree
+    const t = now() - finalT0, sx = 830, sy = FGROUND + 8;
+    c.save(); c.globalAlpha = .22; c.fillStyle = '#000'; c.beginPath(); c.ellipse(sx, sy + 2, 62, 12, 0, 0, 7); c.fill(); c.restore();
+    if (has('gana')) drawFrame(c, 'gana', t, sx, sy, 300);
+    else { c.save(); c.translate(sx, sy - Math.abs(Math.sin(t * 5)) * 16); c.scale(-1.55, 1.55); drawSnowman(c, t, { sled: false, wave: 1 }); c.restore(); }
+    stepFx(dt); drawFx(c);
+  }
+  function finalLoop(ts) {
+    if (!$('#final').classList.contains('open')) { finalRaf = 0; return; }
+    drawFinal(1 / 60);
+    finalRaf = requestAnimationFrame(finalLoop);
+  }
   function finish() {
-    winT = 0;
     S.mode = 'done';
     S.paused = false;
     sfx.win();
-    $('#finish').classList.add('open');
-    setTimeout(() => {
-      $('#finish').classList.remove('open');
-      document.body.classList.remove('playing');
-      openPostal();
-    }, 1900);
+    P.fx = []; finalList = finalLayout(); finalT0 = now();
+    $('#final').classList.add('open');
+    narrate($('#finalText'), FINAL_TEXT, NARRATION.final, null, NARR_SYNC.final);
+    music.level('final');
+    if (!finalRaf) finalRaf = requestAnimationFrame(finalLoop);
+    setTimeout(() => $('#finalBtn').focus(), 50);
   }
+  function closeFinal() {
+    music.level('postal');
+    stopNarration();
+    $('#final').classList.remove('open');
+    P.fx = [];
+    document.body.classList.remove('playing');
+    openPostal();
+  }
+  $('#finalBtn').addEventListener('click', closeFinal);
 
   let toastTimer = 0;
   function toast(msg) {
@@ -750,6 +1074,7 @@
   }
 
   function startGame() {
+    music.level('game');
     audio();
     enterFullscreen();
     $('#cover').classList.add('hide');
@@ -757,7 +1082,7 @@
     document.body.classList.add('playing');
     [...slotsEl.children].forEach(s => s.classList.remove('won'));
     resetState('play');
-    spawnGift(VW * 0.9);
+    spawnGift(VW + D.giftGap * .5);
     const h = $('#hint'); h.classList.add('show'); setTimeout(() => h.classList.remove('show'), 4500);
     cvs.focus();
   }
@@ -773,7 +1098,7 @@
   }
   $('#levelChips').addEventListener('click', e => { const b = e.target.closest('[data-level]'); if (b) setLevel(b.dataset.level); });
   setLevel('normal');
-  $('#startBtn').addEventListener('click', startGame);
+  $('#startBtn').addEventListener('click', () => { stopNarration(); startGame(); });
   $('#againBtn').addEventListener('click', startGame);
 
   /* =====================================================================
@@ -872,6 +1197,14 @@
   /* =====================================================================
      GAME RENDER
      ===================================================================== */
+  function drawIcicle(c, x, y, stuck) {
+    // y = top of the icicle, tip points down 62px below
+    const g = c.createLinearGradient(x - 14, 0, x + 14, 0); g.addColorStop(0, '#9fd6f5'); g.addColorStop(.45, '#f2fbff'); g.addColorStop(1, '#7cc0ea');
+    c.fillStyle = g; c.strokeStyle = '#5aa4d6'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(x - 14, y); c.lineTo(x + 14, y); c.lineTo(x + 6, y + 22); c.lineTo(x + 2, y + 40); c.lineTo(x, y + 62); c.lineTo(x - 3, y + 38); c.lineTo(x - 8, y + 20); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#ffffffcc'; c.beginPath(); c.moveTo(x - 6, y + 4); c.lineTo(x - 2, y + 4); c.lineTo(x - 2, y + 30); c.fill();
+    if (stuck) { c.fillStyle = '#ffffff'; c.beginPath(); c.ellipse(x, y + 62 - 10, 16, 6, 0, 0, 7); c.fill(); }
+  }
   function render() {
     ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
     let sx = 0, sy = 0;
@@ -943,11 +1276,35 @@
     for (const q of S.trail) { if (!q) { pen = false; continue; } const x = q.x - cam; if (!pen) { ctx.moveTo(x, q.y - 1); pen = true; } else ctx.lineTo(x, q.y - 1); }
     ctx.stroke();
 
+    // ice platforms
+    for (const pl of S.plats) {
+      const x0 = pl.x0 - cam, x1 = pl.x1 - cam, y = pl.y;
+      if (x1 < -40 || x0 > VW + 40) continue;
+      ctx.fillStyle = '#0b1d4a22'; ctx.beginPath(); ctx.ellipse((x0 + x1) / 2, groundY((pl.x0 + pl.x1) / 2) + 2, (x1 - x0) / 2, 7, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = '#bfe6fb';   // icicles under the slab
+      for (let k = 0, n = Math.floor((x1 - x0) / 26); k < n; k++) { const ix = x0 + 14 + k * 26, ih = 10 + hash(pl.seed + k) * 16; ctx.beginPath(); ctx.moveTo(ix - 6, y + 16); ctx.lineTo(ix + 6, y + 16); ctx.lineTo(ix, y + 16 + ih); ctx.fill(); }
+      const ig = ctx.createLinearGradient(0, y, 0, y + 20); ig.addColorStop(0, '#e9f8ff'); ig.addColorStop(1, '#8fcbef');
+      ctx.fillStyle = ig; rr(ctx, x0, y, x1 - x0, 20, 9); ctx.fill();
+      ctx.strokeStyle = '#6fb2df'; ctx.lineWidth = 2; rr(ctx, x0, y, x1 - x0, 20, 9); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; rr(ctx, x0 + 3, y - 5, x1 - x0 - 6, 9, 5); ctx.fill();
+      ctx.fillStyle = '#ffffffaa'; ctx.fillRect(x0 + 12, y + 7, (x1 - x0) * .3, 3);
+    }
+
     // obstacles
     for (const o of S.obs) {
-      if (o.hit) continue;
+      if (o.hit && o.type !== 'ice') continue;
       const x = o.x - cam, y = groundY(o.x);
       if (x < -80 || x > VW + 80) continue;
+      if (o.type === 'ice') {
+        if (o.state === 'wait' || (o.hit && o.state === 'stuck')) continue;
+        const wob = o.state === 'shake' ? Math.sin(o.wob * 60) * 3 : 0;
+        if (o.state !== 'stuck') {      // warning shadow on the snow, grows as it falls
+          const k = o.state === 'shake' ? .35 : Math.min(1, .35 + (o.y + 70) / (y + 70) * .65);
+          ctx.fillStyle = `rgba(30,80,160,${.18 + k * .2})`; ctx.beginPath(); ctx.ellipse(x, y + 3, 18 * k + 4, 5, 0, 0, 7); ctx.fill();
+        }
+        drawIcicle(ctx, x + wob, o.y, o.state === 'stuck');
+        continue;
+      }
       const ok = o.type === 'rock' ? 'roca' : 'tronco';
       if (has(ok)) { const im = A[ok].img, w = o.w * 1.25, h = w * im.height / im.width; ctx.drawImage(im, x - w / 2, y - h + 4, w, h); continue; }
       if (o.type === 'rock') {
@@ -1014,7 +1371,6 @@
       else if (S.mode === 'done') { S.t += dt; for (const q of S.parts) { q.life += dt; q.vy += 600 * dt; q.x += q.vx * dt; q.y += q.vy * dt; } S.parts = S.parts.filter(q => q.life < q.max); }
       updateFlakes(S.paused ? dt * .3 : dt);
       render();
-      if ($('#finish').classList.contains('open')) drawWin(dt);
     }
     requestAnimationFrame(tick);
   }
@@ -1023,52 +1379,63 @@
      POSTCARD
      ===================================================================== */
   const card = $('#card'), cc = card.getContext('2d');
-  const CW = card.width, CH = card.height;
+  // Two formats: the classic landscape card and a 9:16 Instagram Story.
+  // Every position on the card comes from here, so both formats share the same code.
+  const LAYOUTS = {
+    h: { w: 1200, h: 900, ground: 830, k: 1, tY1: 58, tY2: 162, tSize: 128, glowY: 120, msgTop: 230, msgBot: 640, msgBotPhoto: 360, msgBotLogo: 600, maxW: 560,
+         photo: { x: 600, y: 520 }, logo: { x: 600, y: 750 }, copoX: 1010, treeX: 230, hang: [[70, 330], [870, 1130]], hangY: [150, 430], starY: [140, 330], garlandX: [200, 1000, 600], snowTop: 792 },
+    v: { w: 1080, h: 1920, ground: 1760, k: 1.35, tY1: 130, tY2: 300, tSize: 150, glowY: 230, msgTop: 400, msgBot: 1060, msgBotPhoto: 600, msgBotLogo: 960, maxW: 640,
+         photo: { x: 540, y: 900 }, logo: { x: 540, y: 1120 }, copoX: 835, treeX: 300, hang: [[80, 300], [780, 1000]], hangY: [420, 820], starY: [420, 720], garlandX: [250, 830, 540], snowTop: 1716 },
+  };
+  let FMT = 'h', LAY = LAYOUTS.h, CW = LAY.w, CH = LAY.h;
 
-  // Four backgrounds: your fondo-N.png if present, otherwise the built-in gradient.
+  // Five backgrounds: plain colours for now. Drop assets/postal/fondo-N.png in and it replaces the colour.
   const THEMES = [
-    { name: 'Noche',   file: 'pfondo1', sky: ['#0b1d4a', '#2c4f9a', '#7fa3dc'], title: '#f4c430', text: '#ffffff', shadow: '#8e0b20', stars: true,  swatch: '#0b1d4a' },
-    { name: 'Día',     file: 'pfondo2', sky: ['#5f9fe0', '#a9d0f5', '#e8f4ff'], title: '#c8102e', text: '#10213f', shadow: '#ffffff', stars: false, swatch: '#7fb3e6' },
-    { name: 'Clásico', file: 'pfondo3', sky: ['#6e0c1c', '#a80f28', '#d9485e'], title: '#ffe08a', text: '#ffffff', shadow: '#3d0610', stars: true,  swatch: '#c8102e' },
-    { name: 'Bosque',  file: 'pfondo4', sky: ['#0d3b2c', '#1f6f4a', '#6fb08c'], title: '#ffe08a', text: '#ffffff', shadow: '#06251a', stars: true,  swatch: '#1f6f4a' },
+    { name: 'Noche',  file: 'pfondo1', sky: ['#081a4d', '#2052b0'], glow: '#9cc2ff', title: '#f4c430', text: '#ffffff', shadow: '#06102b', swatch: '#123a8a' },
+    { name: 'Rojo',   file: 'pfondo2', sky: ['#5a0715', '#c8102e'], glow: '#ff9a9a', title: '#ffe08a', text: '#ffffff', shadow: '#3d0610', swatch: '#c8102e' },
+    { name: 'Verde',  file: 'pfondo3', sky: ['#05261a', '#1f7a50'], glow: '#9be6b9', title: '#ffe08a', text: '#ffffff', shadow: '#04170f', swatch: '#1f7a50' },
+    { name: 'Dorado', file: 'pfondo4', sky: ['#e2b866', '#fff7e4'], glow: '#ffffff', title: '#b30d27', text: '#3a2a10', shadow: '#ffffff', swatch: '#f1d79a', light: true },
+    { name: 'Hielo',  file: 'pfondo5', sky: ['#86b6e6', '#f2f9ff'], glow: '#ffffff', title: '#1d3a7a', text: '#10213f', shadow: '#ffffff', swatch: '#bcdcf7', light: true },
   ];
   const PALETTE = ['#c8102e', '#f4c430', '#2f6fd6', '#e3e8f0', '#1f8a5a', '#8a3ed6', '#ff6b9d'];
-  // Stickers the player can place. w/h = size at scale 1; anchor 'bottom' sits on the snow.
+  let GROUND = LAY.ground;   // where the snowman, the tree and the gifts stand (changes with the format)
+  const FGROUND = 830;      // ground line of the ending scene
+  // Things on the card. w/h = size at scale 1; anchor 'bottom' stands on the ground.
   const STICKERS = {
-    arbol:    { label: 'Árbol',    icon: '🎄', w: 350, h: 560, anchor: 'bottom' },
-    estrella: { label: 'Estrella', icon: '⭐', w: 84,  h: 84,  anchor: 'center' },
-    esfera:   { label: 'Esfera',   icon: '🔴', w: 40,  h: 48,  anchor: 'center', color: '#c8102e' },
-    luces:    { label: 'Luces',    icon: '💡', w: 240, h: 60,  anchor: 'center', color: 'multi', multi: true },
-    regalo:   { label: 'Regalo',   icon: '🎁', w: 66,  h: 80,  anchor: 'bottom', color: '#2f6fd6' },
-    copo:     { label: HERO,       icon: '⛄', w: 150, h: 300, anchor: 'bottom' },
+    arbol:    { label: 'Árbol',    w: 350, h: 560, anchor: 'bottom' },
+    estrella: { label: 'Estrella', w: 84,  h: 84,  anchor: 'center' },
+    esfera:   { label: 'Esfera',   w: 40,  h: 48,  anchor: 'center', color: '#c8102e' },
+    luces:    { label: 'Luces',    w: 240, h: 60,  anchor: 'center', color: 'multi', multi: true },
+    regalo:   { label: 'Regalo',   w: 66,  h: 80,  anchor: 'bottom', color: '#2f6fd6' },
+    copo:     { label: HERO,       w: 150, h: 300, anchor: 'bottom' },
   };
-  const P = { theme: 0, mode: 'photo', img: null, msg: '', sign: '', msgMode: 'write', stickers: null, sel: -1 };
+  // Buttons in "Decorar"
+  const DECO = [
+    { k: 'arbol',    icon: '🎄', label: 'Árbol' },
+    { k: 'estrella', icon: '⭐', label: 'Estrella' },
+    { k: 'esfera',   icon: '🔴', label: 'Esferas' },
+    { k: 'luces',    icon: '💡', label: 'Luces' },
+    { k: 'regalo',   icon: '🎁', label: 'Regalo' },
+    { k: 'nieve',    icon: '❄️', label: 'Nieve' },
+  ];
+  const TIP = '1. Elige tu fondo · 2. Decora · Arrastra los adornos o tu foto para acomodarlos';
+  const P = { theme: 0, mode: 'photo', img: null, imgPos: null, imgSel: false, imgRot: null, imgK: 1, msg: '', sign: '', msgMode: 'write', stickers: null, sel: -1, snow: false, snowT0: 0, fx: [] };
+  const startLayout = () => [{ type: 'copo', x: LAY.copoX, y: GROUND + 8, s: LAY.k }];   // the snowman is always there
 
-  function seeded(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  /* ---- animation helpers ---- */
+  const now = () => performance.now() / 1000;
+  let FINAL = false;   // true while rendering the image to share: everything at rest
+  const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
+  const easeOutBack = x => 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2);
+  const easeOutElastic = x => x <= 0 ? 0 : x >= 1 ? 1 : Math.pow(2, -10 * x) * Math.sin((x * 10 - .75) * (2 * Math.PI) / 3) + 1;
+  const easeOutBounce = x => { const n = 7.5625, d = 2.75; if (x < 1 / d) return n * x * x; if (x < 2 / d) return n * (x -= 1.5 / d) * x + .75; if (x < 2.5 / d) return n * (x -= 2.25 / d) * x + .9375; return n * (x -= 2.625 / d) * x + .984375; };
+
 
   function wrap(c, text, maxW) {
     const words = text.trim().split(/\s+/), lines = []; let line = '';
     for (const w of words) { const test = line ? line + ' ' + w : w; if (c.measureText(test).width > maxW && line) { lines.push(line); line = w; } else line = test; }
     if (line) lines.push(line); return lines;
-  }
-
-  // ---- the starting layout: a fully decorated tree + snowman ----
-  function decoratedLayout() {
-    const x = 220, base = 830, h = 560, top = base - 40 - .52 * h - .46 * h, list = [];
-    list.push({ type: 'arbol', x, y: base, s: 1 });
-    for (let i = 0; i < 4; i++) {
-      const y0 = top + h * (.25 + i * .17), half = (y0 - top) * .58;
-      list.push({ type: 'luces', x, y: y0, s: (half * 2) / 240, color: 'multi' });
-    }
-    const rnd = seeded(7);
-    for (let i = 0; i < 14; i++) {
-      const y = top + (.22 + rnd() * .72) * (base - 40 - top), half = (y - top) * .52, bx = x + (rnd() * 2 - 1) * half, r = 9 + rnd() * 6;
-      list.push({ type: 'esfera', x: bx, y, s: r / 17, color: PALETTE[[0, 1, 2, 3, 5][i % 5]] });
-    }
-    list.push({ type: 'estrella', x, y: top - 4, s: 1 });
-    [[125, 52, '#c8102e'], [312, 44, '#2f6fd6'], [250, 36, '#8a3ed6'], [180, 28, '#f4c430']].forEach(([gx, sz, col]) => list.push({ type: 'regalo', x: gx, y: base, s: sz / 56, color: col }));
-    list.push({ type: 'copo', x: 1010, y: 838, s: 1 });
-    return list;
   }
 
   function boxOf(st) {
@@ -1094,7 +1461,48 @@
     c.drawImage(im, b.x0 + (b.w - w) / 2, bottom ? b.y0 + b.h - h : b.y0 + (b.h - h) / 2, w, h);
   }
 
+  // Draws a sticker at its resting place, moved by whatever animation it is playing.
   function drawSticker(c, st) {
+    const a = FINAL ? null : st.anim, p = a ? clamp01((now() - a.t0) / a.dur) : 1, d = STICKERS[st.type];
+    // soft shadow on the ground
+    if (d.anchor === 'bottom' && !st.hang) {
+      const w = boxOf(st).w * (st.type === 'arbol' ? .5 : .42);
+      c.save(); c.globalAlpha = .22 * (a ? clamp01(p * 1.6) : 1); c.fillStyle = '#000';
+      c.beginPath(); c.ellipse(st.x, st.y + 2, w, Math.max(5, 12 * st.s), 0, 0, 7); c.fill(); c.restore();
+    }
+    c.save();
+    if (a && p < 1) {
+      if (a.kind === 'grow') {        // tree: springs up from the trunk
+        const sy = Math.max(.001, easeOutElastic(p)), sx = .78 + .22 * easeOutBack(Math.min(1, p * 1.4));
+        c.translate(st.x, st.y); c.scale(sx, sy); c.translate(-st.x, -st.y);
+      } else if (a.kind === 'drop') { // falls from above and bounces
+        c.translate(0, (a.from - st.y) * (1 - easeOutBounce(p)));
+      } else if (a.kind === 'spin') { // star: spins in and lands on the top
+        const e = easeOutBack(p), k = .35 + .65 * Math.min(1, e);
+        c.translate(0, (a.from - st.y) * (1 - Math.min(1, e)));
+        c.translate(st.x, st.y); c.rotate((1 - p) * Math.PI * 3); c.scale(k, k); c.translate(-st.x, -st.y);
+      } else if (a.kind === 'reveal') { // lights: drawn from left to right
+        const b = boxOf(st);
+        c.beginPath(); c.rect(b.x0 - 30, b.y0 - 60, (b.w + 60) * easeOutCubic(p), b.h + 120); c.clip();
+      }
+    }
+    if (st.hang) {                    // hanging from the top edge on a gold thread
+      let off = 0, ang = 0;
+      if (a && p < 1) {
+        off = (a.from - st.y) * (1 - easeOutBounce(clamp01(p * 2.2)));
+        ang = Math.sin(p * 17) * .2 * (1 - p) * clamp01(p * 3);
+      }
+      c.translate(0, off);
+      const pivot = -off;
+      c.translate(st.x, pivot); c.rotate(ang); c.translate(-st.x, pivot * -1);
+      const b = boxOf(st);
+      c.strokeStyle = '#e0bd55'; c.lineWidth = 2.2; c.beginPath(); c.moveTo(st.x, pivot); c.lineTo(st.x, b.y0 + 5); c.stroke();
+    }
+    drawStickerBody(c, st);
+    c.restore();
+  }
+
+  function drawStickerBody(c, st) {
     const b = boxOf(st), s = st.s, { x, y } = st;
     switch (st.type) {
       case 'arbol':
@@ -1144,37 +1552,90 @@
     }
   }
 
-  function drawBackground(c, T, rnd) {
-    if (has(T.file)) { c.drawImage(A[T.file].img, 0, 0, CW, CH); return; }
-    const g = c.createLinearGradient(0, 0, 0, CH);
-    g.addColorStop(0, T.sky[0]); g.addColorStop(.55, T.sky[1]); g.addColorStop(1, T.sky[2]);
-    c.fillStyle = g; c.fillRect(0, 0, CW, CH);
-    if (T.stars) for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(255,255,255,${.3 + rnd() * .6})`; c.fillRect(rnd() * CW, rnd() * CH * .55, 2, 2); }
-    c.fillStyle = '#ffffff55'; c.beginPath(); c.moveTo(0, CH);
-    for (let x = 0; x <= CW; x += 10) c.lineTo(x, 640 - 60 * Math.sin(x * .006 + 1) - 30 * Math.sin(x * .014));
-    c.lineTo(CW, CH); c.fill();
-    for (let i = 0; i < 9; i++) { const x = 380 + i * 95 + rnd() * 30; drawPine(c, x, 650 - 50 * Math.sin(x * .006 + 1), 50 + rnd() * 40, '#ffffff44', false); }
-    const sg = c.createLinearGradient(0, 700, 0, CH); sg.addColorStop(0, '#ffffff'); sg.addColorStop(1, '#d6e6f7');
-    c.fillStyle = sg; c.beginPath(); c.moveTo(0, CH);
-    for (let x = 0; x <= CW; x += 10) c.lineTo(x, 770 - 34 * Math.sin(x * .005 + .5) - 12 * Math.sin(x * .017));
-    c.lineTo(CW, CH); c.fill();
+  function drawBackground(c, T, W = CW, H = CH, glowY = LAY.glowY) {
+    if (has(T.file)) { const im = A[T.file].img, r = Math.max(W / im.width, H / im.height); c.drawImage(im, (W - im.width * r) / 2, (H - im.height * r) / 2, im.width * r, im.height * r); return; }
+    const g = c.createRadialGradient(W / 2, H * .38, 40, W / 2, H * .45, Math.max(W, H) * .85);
+    g.addColorStop(0, T.sky[1]); g.addColorStop(1, T.sky[0]);
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const gl = c.createRadialGradient(W / 2, glowY, 10, W / 2, glowY, 420);
+    gl.addColorStop(0, T.glow); gl.addColorStop(1, T.glow + '00');
+    c.globalAlpha = T.light ? .55 : .3; c.fillStyle = gl; c.fillRect(0, 0, W, H); c.globalAlpha = 1;
   }
 
-  // exporting = true draws the clean image (no selection box, no placeholder)
+  // ---- snow ----
+  const pFlakes = Array.from({ length: 160 }, () => ({ x: Math.random() * CW, y: Math.random() * CH, r: 1.5 + Math.random() * 3.8, s: 35 + Math.random() * 70, d: Math.random() * 6 }));
+  function stepFlakes(dt) {
+    const t = now();
+    for (const f of pFlakes) {
+      f.y += f.s * dt; f.x += Math.sin(t + f.d) * 14 * dt;
+      if (f.y > CH + 6) { f.y = -6; f.x = Math.random() * CW; }
+    }
+  }
+  function drawSnowGround(c, T) {
+    const e = FINAL ? 1 : easeOutCubic(clamp01((now() - P.snowT0) / 1.1));
+    const top = x => CH - (CH - (LAY.snowTop - 16 * Math.sin(x * .006 + .5) - 8 * Math.sin(x * .019))) * e;
+    const g = c.createLinearGradient(0, LAY.snowTop - 32, 0, CH); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#d4e4f6');
+    c.fillStyle = g; c.beginPath(); c.moveTo(0, CH);
+    for (let x = 0; x <= CW; x += 10) c.lineTo(x, top(x));
+    c.lineTo(CW, CH); c.fill();
+    if (T.light) { c.strokeStyle = '#9db9dc'; c.lineWidth = 2; c.beginPath(); for (let x = 0; x <= CW; x += 10) x ? c.lineTo(x, top(x)) : c.moveTo(x, top(x)); c.stroke(); }
+  }
+  function drawFlakes(c, T) {
+    c.fillStyle = '#ffffff';
+    if (T.light) { c.shadowColor = '#3a6aa888'; c.shadowBlur = 4; }
+    for (const f of pFlakes) { c.globalAlpha = .55 + f.r / 9; c.beginPath(); c.arc(f.x, f.y, f.r, 0, 7); c.fill(); }
+    c.globalAlpha = 1; c.shadowBlur = 0;
+  }
+
+  // ---- sparkles ----
+  function sparkles(x, y, { n = 10, delay = 0, power = 1, spread = 0 } = {}) {
+    const cols = ['#f4c430', '#fff6c2', '#ffffff', '#ffd36b'];
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = (60 + Math.random() * 200) * power;
+      P.fx.push({ x: x + (Math.random() * 2 - 1) * spread, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, life: -delay - Math.random() * .08, max: .6 + Math.random() * .6, r: 3 + Math.random() * 5, col: cols[i % 4], rot: Math.random() * 6 });
+    }
+  }
+  function stepFx(dt) {
+    for (const q of P.fx) { q.life += dt; if (q.life > 0) { q.vy += 260 * dt; q.vx *= .98; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += dt * 4; } }
+    P.fx = P.fx.filter(q => q.life < q.max);
+  }
+  function drawFx(c) {
+    for (const q of P.fx) {
+      if (q.life <= 0) continue;
+      c.globalAlpha = Math.max(0, 1 - q.life / q.max);
+      drawStar(c, q.x, q.y, q.r * 1.7, q.r * .7, q.col, q.rot);
+    }
+    c.globalAlpha = 1;
+  }
+
+  // exporting = true draws the clean image to share: no selection box, no placeholder, all at rest
+  // where the photo / logo sits (its centre); the person can drag it anywhere
+  function imgPos() { return P.imgPos || LAY[P.mode]; }
+  const imgRot = () => P.imgRot ?? (P.mode === 'photo' ? -.045 : 0);
+  // local box around the centre (before turning/scaling)
+  const imgLocal = () => P.mode === 'photo' ? { x0: -146, y0: -146, w: 292, h: 340 } : { x0: -125, y0: -60, w: 250, h: 120 };
+  function imgBox() {     // screen box that holds the turned, scaled image (used to grab it)
+    const { x, y } = imgPos(), l = imgLocal(), k = P.imgK, a = imgRot(), cs = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a));
+    const cx = (l.x0 + l.w / 2) * k, cy = (l.y0 + l.h / 2) * k, w = (l.w * cs + l.h * sn) * k, h = (l.w * sn + l.h * cs) * k;
+    const rx = x + cx * Math.cos(a) - cy * Math.sin(a), ry = y + cx * Math.sin(a) + cy * Math.cos(a);
+    return { x0: rx - w / 2, y0: ry - h / 2, w, h };
+  }
   function drawPostcard(exporting = false) {
-    const T = THEMES[P.theme], c = cc, rnd = seeded(42);
+    FINAL = exporting;
+    const T = THEMES[P.theme], c = cc;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    drawBackground(c, T, rnd);
+    drawBackground(c, T);
+    if (P.snow) drawSnowGround(c, T);
     for (const st of P.stickers || []) drawSticker(c, st);
 
     // photo (instant-camera style) or logo
     const hasPhoto = P.img && P.mode === 'photo', hasLogo = P.img && P.mode === 'logo';
-    let msgTop = 230, msgBottom = hasLogo ? 600 : 640;
-    const maxW = 560;
+    let msgTop = LAY.msgTop, msgBottom = hasLogo ? LAY.msgBotLogo : LAY.msgBot;
+    const maxW = LAY.maxW;
     if (hasPhoto) {
-      msgBottom = 360;
-      const s = 260, cx = CW / 2, cy = 520, pad = 16, foot = 64;
-      c.save(); c.translate(cx, cy); c.rotate(-.045);
+      msgBottom = LAY.msgBotPhoto;
+      const s = 260, { x: cx, y: cy } = imgPos(), pad = 16, foot = 64;
+      c.save(); c.translate(cx, cy); c.rotate(imgRot()); c.scale(P.imgK, P.imgK);
       c.shadowColor = '#0007'; c.shadowBlur = 28; c.shadowOffsetY = 12;
       c.fillStyle = '#fdfdfb'; c.fillRect(-s / 2 - pad, -s / 2 - pad, s + pad * 2, s + pad + foot);
       c.shadowColor = 'transparent';
@@ -1184,16 +1645,18 @@
       c.restore();
     }
     if (hasLogo) {
-      const bw = 250, bh = 120, bx = CW / 2 - bw / 2, by = 690;
+      const bw = 250, bh = 120, bx = -bw / 2, by = -bh / 2;
+      c.save(); c.translate(imgPos().x, imgPos().y); c.rotate(imgRot()); c.scale(P.imgK, P.imgK);
       c.fillStyle = '#ffffffee'; rr(c, bx, by, bw, bh, 20); c.fill();
       fitImage(c, P.img, { x0: bx + 15, y0: by + 12, w: bw - 30, h: bh - 24 });
+      c.restore();
     }
 
     // message
     c.textAlign = 'center'; c.textBaseline = 'alphabetic';
     const text = (P.msg || '').trim();
     if (text) {
-      let size = hasPhoto ? 32 : 40, lines, lh;
+      let size = (hasPhoto ? 32 : 40) * (FMT === 'v' ? 1.4 : 1), lines, lh;
       const avail = msgBottom - msgTop - (P.sign ? 50 : 0);
       do { c.font = `700 ${size}px Nunito, system-ui, sans-serif`; lines = wrap(c, text, maxW); lh = size * 1.3; size -= 2; } while (lines.length * lh > avail && size > 18);
       const blockH = lines.length * lh + (P.sign ? 50 : 0);
@@ -1201,30 +1664,56 @@
       c.fillStyle = T.text; c.shadowColor = T.text === '#ffffff' ? '#0008' : '#fff8'; c.shadowBlur = 8;
       for (const l of lines) { c.fillText(l, CW / 2, y); y += lh; }
       c.shadowBlur = 0;
-      if (P.sign) { c.font = 'italic 700 30px Nunito, system-ui, sans-serif'; c.fillStyle = T.title; c.fillText('— ' + P.sign, CW / 2, y + 16); }
+      if (P.sign) { c.font = `italic 700 ${FMT === 'v' ? 40 : 30}px Nunito, system-ui, sans-serif`; c.fillStyle = T.title; c.fillText('— ' + P.sign, CW / 2, y + 16); }
     } else {
-      if (!exporting) { c.font = 'italic 600 30px Nunito, system-ui, sans-serif'; c.fillStyle = T.text; c.globalAlpha = .45; c.fillText('Tu mensaje aparecerá aquí', CW / 2, (msgTop + msgBottom) / 2); c.globalAlpha = 1; }
+      if (!exporting) { c.font = `italic 600 ${FMT === 'v' ? 40 : 30}px Nunito, system-ui, sans-serif`; c.fillStyle = T.text; c.globalAlpha = .45; c.fillText('Tu mensaje aparecerá aquí', CW / 2, (msgTop + msgBottom) / 2); c.globalAlpha = 1; }
       if (P.sign) { c.font = 'italic 700 34px Nunito, system-ui, sans-serif'; c.fillStyle = T.title; c.fillText('— ' + P.sign, CW / 2, (msgTop + msgBottom) / 2 + 50); }
     }
 
     // title
-    c.font = '700 104px "Mountains of Christmas", Georgia, serif';
-    c.fillStyle = T.shadow; c.fillText('¡Feliz Navidad!', CW / 2 + 4, 146);
-    c.fillStyle = T.title; c.fillText('¡Feliz Navidad!', CW / 2, 140);
+    c.font = `700 ${FMT === 'v' ? 32 : 26}px Cinzel, Georgia, serif`;
+    if ('letterSpacing' in c) c.letterSpacing = '10px';
+    c.fillStyle = T.title; c.fillText('FELICES FIESTAS', CW / 2 + 5, LAY.tY1);
+    if ('letterSpacing' in c) c.letterSpacing = '0px';
+    c.font = `400 ${LAY.tSize}px "Great Vibes", Georgia, serif`;
+    c.fillStyle = T.shadow; c.fillText('¡Feliz Navidad!', CW / 2 + 3, LAY.tY2 + 3);
+    c.fillStyle = T.title; c.fillText('¡Feliz Navidad!', CW / 2, LAY.tY2);
 
-    // falling snow (only on built-in backgrounds)
-    if (!has(T.file)) {
-      c.fillStyle = '#ffffff';
-      for (let i = 0; i < 120; i++) { c.globalAlpha = .4 + rnd() * .5; c.beginPath(); c.arc(rnd() * CW, rnd() * CH, 1 + rnd() * 3, 0, 7); c.fill(); }
-      c.globalAlpha = 1;
+    if (P.snow) drawFlakes(c, T);
+    if (!exporting) drawFx(c);
+
+    // credit, small and quiet at the bottom
+    c.font = '700 19px Nunito, system-ui, sans-serif'; c.textAlign = 'center';
+    c.globalAlpha = .75; c.fillStyle = T.text; c.fillText('💜 @monis_vrl y @nandobango', CW / 2, CH - 16); c.globalAlpha = 1;
+
+    if (!exporting && P.imgSel && P.img) {
+      const l = imgLocal(), p0 = imgPos();
+      c.save(); c.translate(p0.x, p0.y); c.rotate(imgRot()); c.scale(P.imgK, P.imgK);
+      c.setLineDash([10, 7]); c.lineWidth = 3 / P.imgK; c.strokeStyle = '#f4c430';
+      c.strokeRect(l.x0 - 8, l.y0 - 8, l.w + 16, l.h + 16); c.setLineDash([]); c.restore();
     }
-
     // selection outline (screen only)
     if (!exporting && P.sel >= 0 && P.stickers[P.sel]) {
       const b = boxOf(P.stickers[P.sel]);
       c.setLineDash([10, 7]); c.lineWidth = 3; c.strokeStyle = '#f4c430';
       c.strokeRect(b.x0 - 6, b.y0 - 6, b.w + 12, b.h + 12); c.setLineDash([]);
     }
+    FINAL = false;
+  }
+
+  // ---- animation loop for the card: runs only while something moves ----
+  let pRaf = 0, pLast = 0;
+  function kick() { if (!pRaf) { pLast = performance.now(); pRaf = requestAnimationFrame(postalLoop); } }
+  function postalLoop(ts) {
+    pRaf = 0;
+    if (!$('#postal').classList.contains('open')) return;
+    const dt = Math.min(.05, Math.max(0, (ts - pLast) / 1000)); pLast = ts;
+    const t = now(); let busy = false;
+    for (const st of P.stickers || []) if (st.anim) { if (t > st.anim.t0 + st.anim.dur) delete st.anim; else busy = true; }
+    stepFx(dt); if (P.fx.length) busy = true;
+    if (P.snow) { stepFlakes(dt); busy = true; }
+    drawPostcard();
+    if (busy) pRaf = requestAnimationFrame(postalLoop);
   }
 
   // ---- background chips ----
@@ -1241,36 +1730,194 @@
     if ($('#postal').classList.contains('open')) drawPostcard();
   };
 
-  // ---- sticker tray + editing ----
-  Object.entries(STICKERS).forEach(([k, d]) => {
-    const b = document.createElement('button'); b.className = 'chip'; b.textContent = `${d.icon} ${d.label}`;
-    b.onclick = () => {
-      const st = { type: k, x: k === 'arbol' ? 230 : CW / 2, y: d.anchor === 'bottom' ? 830 : 460, s: 1, color: d.color };
-      P.stickers.push(st); select(P.stickers.length - 1);
-    };
+  /* ---- placing things: each one finds its spot and animates there ---- */
+  const tree = () => (P.stickers || []).find(st => st.type === 'arbol');
+  const kids = t => P.stickers.filter(st => st.parent === t);
+  // Outline of the tree: top point, bottom of the branches, half-width at a given height.
+  function treeShape(t) {
+    const h = 560 * t.s, bottom = t.y - 40 * t.s, top = bottom - .98 * h;
+    return { top, bottom, h, half: y => Math.max(0, (y - top) * .55) };
+  }
+  // Things put on the tree remember where on it they are, so they travel with it.
+  function attach(st, t) { st.parent = t; st.dx = (st.x - t.x) / t.s; st.dy = (st.y - t.y) / t.s; st.ks = st.s / t.s; }
+  function syncKids(t) { for (const k of kids(t)) { k.x = t.x + k.dx * t.s; k.y = t.y + k.dy * t.s; k.s = k.ks * t.s; } }
+  let tipTimer = 0;
+  function tip(msg) { const el = $('#tipLine'); el.textContent = msg; el.style.color = '#ffd36b'; clearTimeout(tipTimer); tipTimer = setTimeout(() => { el.textContent = TIP; el.style.color = ''; }, 2600); }
+  function added() { select(-1); kick(); }
+
+  // a free spot at the top edge, left or right of the message, for hanging things
+  function hangX() {
+    const hung = P.stickers.filter(st => st.hang), zones = LAY.hang, z = zones[hung.length % 2];
+    let best = rand(z[0], z[1]), bestD = -1;
+    for (let i = 0; i < 30; i++) {
+      const x = rand(z[0], z[1]), d = Math.min(999, ...hung.map(h => Math.abs(h.x - x)));
+      if (d > bestD) { best = x; bestD = d; }
+      if (d > 80) break;
+    }
+    return best;
+  }
+
+  function addTree() {
+    if (tree()) return;
+    const st = { type: 'arbol', x: LAY.treeX, y: GROUND, s: LAY.k, anim: { kind: 'grow', t0: now(), dur: 1.4 } };
+    P.stickers.unshift(st);
+    const sh = treeShape(st);
+    for (let i = 0; i < 34; i++) {
+      const y = sh.bottom - (i / 34) * (sh.bottom - sh.top);
+      sparkles(st.x + rand(-1, 1) * sh.half(y), y, { n: 1, delay: i * .03, power: .6 });
+    }
+    sparkles(st.x, sh.top, { n: 14, delay: 1.0, power: 1.1 });
+    added();
+  }
+
+  function addBalls() {
+    const t = tree(), cols = [...PALETTE].sort(() => Math.random() - .5).slice(0, 3);
+    cols.forEach((color, i) => {
+      const t0 = now() + i * .2;
+      if (t) {
+        const sh = treeShape(t), mine = kids(t).filter(k => k.type === 'esfera');
+        let x = t.x, y = sh.bottom - 60, bestD = -1;
+        for (let k = 0; k < 60; k++) {
+          const yy = sh.top + (.24 + Math.random() * .7) * (sh.bottom - sh.top), xx = t.x + rand(-1, 1) * sh.half(yy) * .8;
+          const d = Math.min(999, ...mine.map(m => Math.hypot(m.x - xx, m.y - yy)));
+          if (d > bestD) { x = xx; y = yy; bestD = d; }
+          if (d > 42 * t.s) break;
+        }
+        const st = { type: 'esfera', x, y, s: rand(.7, 1.05) * t.s, color, anim: { kind: 'drop', from: -60, t0, dur: 1.0 } };
+        attach(st, t); P.stickers.push(st); mine.push(st);
+        sparkles(x, y, { n: 7, delay: i * .2 + .4, power: .5 });
+      } else {
+        const x = hangX(), y = rand(...LAY.hangY);
+        const st = { type: 'esfera', x, y, s: rand(1.6, 2.5) * LAY.k, color, hang: true, anim: { kind: 'hang', from: -140, t0, dur: 2.6 } };
+        P.stickers.push(st);
+        sparkles(x, y, { n: 6, delay: i * .2 + .5, power: .5 });
+      }
+    });
+    added();
+  }
+
+  function addLights() {
+    const t = tree();
+    if (t) {
+      const used = kids(t).filter(k => k.type === 'luces').map(k => k.tier);
+      const tier = [0, 1, 2, 3].find(i => !used.includes(i));
+      if (tier === undefined) return tip('El árbol ya tiene todas sus luces ✨');
+      const sh = treeShape(t), y = sh.top + sh.h * (.25 + tier * .17), half = (y - sh.top) * .58;
+      const st = { type: 'luces', x: t.x, y, s: (half * 2) / 240, color: 'multi', tier, anim: { kind: 'reveal', t0: now(), dur: 1.0 } };
+      attach(st, t); P.stickers.push(st);
+      sparkles(t.x + half, y, { n: 6, delay: .9, power: .5 });
+    } else {
+      const n = P.stickers.filter(st => st.type === 'luces' && st.top).length;
+      if (n >= 3) return tip('Ya no caben más luces arriba. ¡Pon un árbol!');
+      const x = LAY.garlandX[n];
+      P.stickers.push({ type: 'luces', x, y: 22, s: 1.65 * (FMT === 'v' ? .85 : 1), color: 'multi', top: true, anim: { kind: 'reveal', t0: now(), dur: 1.0 } });
+    }
+    added();
+  }
+
+  function addStar() {
+    const t = tree(), onTop = t && kids(t).some(k => k.type === 'estrella');
+    if (t && !onTop) {
+      const sh = treeShape(t), st = { type: 'estrella', x: t.x, y: sh.top - 4 * t.s, s: t.s, anim: { kind: 'spin', from: -120, t0: now(), dur: 1.1 } };
+      attach(st, t); P.stickers.push(st);
+      sparkles(st.x, st.y, { n: 22, delay: .85, power: 1.2 });
+    } else {
+      const x = hangX(), y = rand(...LAY.starY);
+      P.stickers.push({ type: 'estrella', x, y, s: rand(.9, 1.3) * LAY.k, hang: true, anim: { kind: 'hang', from: -140, t0: now(), dur: 2.6 } });
+      sparkles(x, y, { n: 10, delay: .6, power: .7 });
+    }
+    added();
+  }
+
+  function addGift() {
+    const t = tree(), sizes = [52, 44, 38, 30, 48, 34, 42];
+    let x, s, n;
+    if (t) {
+      n = kids(t).filter(k => k.type === 'regalo').length;
+      const off = [-110, 95, -45, 150, 30, -170, 205][n % 7];
+      x = t.x + (off + (n >= 7 ? rand(-30, 30) : 0)) * t.s; s = sizes[n % 7] / 56 * t.s;
+    } else {
+      n = P.stickers.filter(k => k.type === 'regalo').length;
+      x = CW / 2 + ([-80, 40, 160, -170, 260, -260, 100][n % 7] + (n >= 7 ? rand(-40, 40) : 0)) * (FMT === 'v' ? .8 : 1); s = sizes[n % 7] / 56 * LAY.k;
+    }
+    const st = { type: 'regalo', x, y: t ? t.y : GROUND, s, color: PALETTE[(n + 2) % PALETTE.length], anim: { kind: 'drop', from: -80, t0: now(), dur: 1.0 } };
+    if (t) attach(st, t);
+    P.stickers.push(st);
+    sparkles(x, st.y - 20, { n: 8, delay: .38, power: .6 });
+    added();
+  }
+
+  function toggleSnow() {
+    P.snow = !P.snow; P.snowT0 = now();
+    if (P.snow) pFlakes.forEach(f => { f.y = Math.random() * CH - CH; });   // start falling from the top
+    select(P.sel); kick();
+  }
+
+  const ADD = { arbol: addTree, estrella: addStar, esfera: addBalls, luces: addLights, regalo: addGift, nieve: toggleSnow };
+  DECO.forEach(d => {
+    const b = document.createElement('button'); b.className = 'chip'; b.dataset.k = d.k;
+    b.innerHTML = `<i>${d.icon}</i>${d.label}`;
+    b.onclick = () => { audio(); ADD[d.k](); };
     $('#tray').appendChild(b);
   });
-  $('#decoratedBtn').onclick = () => { P.stickers = decoratedLayout(); select(-1); };
-  $('#blankBtn').onclick = () => { P.stickers = []; select(-1); };
+  function refreshTray() {
+    const tr = $('#tray');
+    tr.querySelector('[data-k=arbol]').disabled = !!tree();
+    tr.querySelector('[data-k=nieve]').classList.toggle('on', P.snow);
+  }
+  $('#restartBtn').onclick = () => { P.stickers = startLayout(); P.snow = false; P.fx = []; select(-1); };
 
+  // Remove a sticker. The snowman stays. Things on a deleted tree fall to the ground.
+  function removeSticker(i) {
+    const st = P.stickers[i]; if (!st || st.type === 'copo') return;
+    P.stickers.splice(i, 1);
+    if (st.type === 'arbol') {
+      for (const k of P.stickers.filter(k => k.parent === st)) {
+        k.parent = null;
+        const landY = STICKERS[k.type].anchor === 'bottom' ? GROUND : GROUND - boxOf(k).h / 2;
+        if (Math.abs(landY - k.y) > 4) { k.anim = { kind: 'drop', from: k.y, t0: now() + Math.random() * .15, dur: .9 }; k.y = landY; }
+      }
+      kick();
+    }
+    select(-1);
+  }
+
+  function selectImg(on) {
+    P.imgSel = on && !!P.img; $('#photobar').hidden = !P.imgSel;
+    if (P.imgSel) { P.sel = -1; $('#editbar').hidden = true; }
+    drawPostcard();
+  }
+  $('#photobar').addEventListener('click', e => {
+    const b = e.target.closest('[data-pact]'); if (!b || !P.img) return;
+    const a = b.dataset.pact;
+    if (a === 'left') P.imgRot = imgRot() - Math.PI / 24;
+    if (a === 'right') P.imgRot = imgRot() + Math.PI / 24;
+    if (a === 'bigger') P.imgK = Math.min(2.2, P.imgK * 1.12);
+    if (a === 'smaller') P.imgK = Math.max(.45, P.imgK / 1.12);
+    if (a === 'reset') { P.imgRot = null; P.imgK = 1; P.imgPos = null; }
+    drawPostcard();
+  });
   function select(i) {
+    if (i >= 0 && P.imgSel) { P.imgSel = false; $('#photobar').hidden = true; }
     P.sel = i;
     const st = P.stickers[i], bar = $('#editbar');
     bar.hidden = !st;
     if (st) {
       const d = STICKERS[st.type];
       $('#selName').textContent = d.label;
+      bar.querySelector('[data-act=delete]').hidden = st.type === 'copo';
       const sw = $('#selColors'); sw.innerHTML = '';
       if (d.color) {
         (d.multi ? ['multi', ...PALETTE] : PALETTE).forEach(col => {
           const b = document.createElement('button'); b.className = 'dot' + (col === st.color ? ' on' : '');
           b.style.background = col === 'multi' ? 'conic-gradient(#ffe066,#ff6b81,#7ee0ff,#a3f7a3,#ffe066)' : col;
           b.title = col === 'multi' ? 'Multicolor' : col;
-          b.onclick = () => { st.color = col; d.color = col; select(P.sel); };
+          b.onclick = () => { st.color = col; select(P.sel); };
           sw.appendChild(b);
         });
       }
     }
+    refreshTray();
     drawPostcard();
   }
   $('#editbar').addEventListener('click', e => {
@@ -1279,12 +1926,14 @@
     if (act.dataset.act === 'bigger') st.s = Math.min(3, st.s * 1.15);
     if (act.dataset.act === 'smaller') st.s = Math.max(.25, st.s / 1.15);
     if (act.dataset.act === 'front') { P.stickers.splice(P.sel, 1); P.stickers.push(st); P.sel = P.stickers.length - 1; }
-    if (act.dataset.act === 'delete') { P.stickers.splice(P.sel, 1); return select(-1); }
+    if (act.dataset.act === 'delete') return removeSticker(P.sel);
+    if (st.type === 'arbol') syncKids(st);
+    else if (st.parent) st.ks = st.s / st.parent.s;
     select(P.sel);
   });
   addEventListener('keydown', e => {
     if (!$('#postal').classList.contains('open') || P.sel < 0 || (e.target.matches && e.target.matches('input,textarea'))) return;
-    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); P.stickers.splice(P.sel, 1); select(-1); }
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); removeSticker(P.sel); }
   });
 
   // ---- drag & drop on the card ----
@@ -1297,8 +1946,16 @@
     return -1;
   }
   let drag = null;
+  const onImg = pt => { if (!P.img) return false; const b = imgBox(); return pt.x >= b.x0 && pt.x <= b.x0 + b.w && pt.y >= b.y0 && pt.y <= b.y0 + b.h; };
   card.addEventListener('pointerdown', e => {
-    const pt = cardPt(e), i = hitTest(pt);
+    const pt = cardPt(e);
+    if (onImg(pt)) {
+      select(-1); selectImg(true);
+      const p0 = imgPos(); drag = { id: e.pointerId, img: true, dx: p0.x - pt.x, dy: p0.y - pt.y };
+      card.setPointerCapture(e.pointerId); card.style.cursor = 'grabbing'; e.preventDefault(); drawPostcard(); return;
+    }
+    if (P.imgSel) selectImg(false);
+    const i = hitTest(pt);
     select(i);
     if (i < 0) return;
     const st = P.stickers[i];
@@ -1307,28 +1964,32 @@
   });
   card.addEventListener('pointermove', e => {
     const pt = cardPt(e);
-    if (!drag || drag.id !== e.pointerId) { card.style.cursor = hitTest(pt) >= 0 ? 'grab' : 'default'; return; }
+    if (!drag || drag.id !== e.pointerId) { card.style.cursor = onImg(pt) || hitTest(pt) >= 0 ? 'grab' : 'default'; return; }
+    if (drag.img) { P.imgPos = { x: Math.max(120, Math.min(CW - 120, pt.x + drag.dx)), y: Math.max(80, Math.min(CH - 80, pt.y + drag.dy)) }; drawPostcard(); return; }
     const st = P.stickers[P.sel];
     st.x = Math.max(0, Math.min(CW, pt.x + drag.dx)); st.y = Math.max(0, Math.min(CH, pt.y + drag.dy));
+    delete st.anim;
+    if (st.type === 'arbol') syncKids(st);
+    else st.parent = null;          // moved by hand: it no longer follows the tree
     drawPostcard();
   });
   const endDrag = () => { drag = null; card.style.cursor = 'default'; };
   card.addEventListener('pointerup', endDrag); card.addEventListener('pointercancel', endDrag);
   // on phones: only block page scrolling when the finger lands on a sticker
-  card.addEventListener('touchstart', e => { if (hitTest(cardPt(e.touches[0])) >= 0) e.preventDefault(); }, { passive: false });
+  card.addEventListener('touchstart', e => { const pt = cardPt(e.touches[0]); if (onImg(pt) || hitTest(pt) >= 0) e.preventDefault(); }, { passive: false });
 
   // ---- image ----
   $('#imgMode').addEventListener('click', e => {
     const b = e.target.closest('[data-mode]'); if (!b) return;
-    P.mode = b.dataset.mode; [...$('#imgMode').children].forEach(x => x.classList.toggle('on', x === b)); drawPostcard();
+    P.mode = b.dataset.mode; P.imgPos = null; P.imgRot = null; P.imgK = 1; [...$('#imgMode').children].forEach(x => x.classList.toggle('on', x === b)); drawPostcard();
   });
   $('#imgInput').addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
     const rd = new FileReader();
-    rd.onload = () => { const im = new Image(); im.onload = () => { P.img = im; $('#imgName').textContent = f.name; $('#imgClear').hidden = false; drawPostcard(); }; im.src = rd.result; };
+    rd.onload = () => { const im = new Image(); im.onload = () => { P.img = im; P.imgPos = null; P.imgRot = null; P.imgK = 1; $('#imgName').textContent = f.name; $('#imgClear').hidden = false; drawPostcard(); }; im.src = rd.result; };
     rd.readAsDataURL(f);
   });
-  $('#imgClear').addEventListener('click', () => { P.img = null; $('#imgInput').value = ''; $('#imgName').textContent = 'Opcional'; $('#imgClear').hidden = true; drawPostcard(); });
+  $('#imgClear').addEventListener('click', () => { P.img = null; selectImg(false); $('#imgInput').value = ''; $('#imgName').textContent = 'Opcional'; $('#imgClear').hidden = true; drawPostcard(); });
 
   // ---- message: write your own or pick a suggestion ----
   const msgEl = $('#msg');
@@ -1356,17 +2017,41 @@
   }
   $('#tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (t) showTab(t.dataset.tab); });
 
+  function setFormat(f) {
+    if (f === FMT) return;
+    const from = LAY, to = LAYOUTS[f], kr = to.k / from.k;
+    FMT = f; LAY = to; CW = to.w; CH = to.h; GROUND = to.ground;
+    card.width = CW; card.height = CH; card.classList.toggle('vert', f === 'v');
+    // move what is already on the card: things on the ground stay on the ground, hanging things stay near the top
+    for (const st of P.stickers || []) {
+      if (st.parent) continue;
+      st.x = st.x / from.w * to.w;
+      if (st.top) { st.s *= f === 'v' ? .85 : 1 / .85; }
+      else if (st.hang) { st.y = to.hangY[0] + (st.y - from.hangY[0]) * kr; st.s *= kr; }
+      else { st.y = to.ground - (from.ground - st.y) * kr; st.s *= kr; }
+      if (st.type === 'copo') st.x = to.copoX;
+      if (st.type === 'arbol') st.x = to.treeX;
+    }
+    (P.stickers || []).filter(st => st.type === 'arbol').forEach(syncKids);
+    P.imgPos = null;
+    pFlakes.forEach(fl => { fl.x = Math.random() * CW; fl.y = Math.random() * CH; });
+    [...$('#fmtChips').children].forEach(b => b.classList.toggle('on', b.dataset.fmt === f));
+    select(-1); drawPostcard();
+  }
+  $('#fmtChips').addEventListener('click', e => { const b = e.target.closest('[data-fmt]'); if (b) setFormat(b.dataset.fmt); });
+
   function openPostal() {
     exitFullscreen();
-    showTab('decorar');
-    if (!P.stickers) P.stickers = decoratedLayout();
+    showTab('fondo');
+    $('#tipLine').textContent = TIP;
+    if (!P.stickers) P.stickers = startLayout();
     P.sel = -1; $('#editbar').hidden = true;
     $('#postal').classList.add('open');
     $('#postal').scrollTop = 0;
-    drawPostcard();
-    if (document.fonts) document.fonts.load('700 104px "Mountains of Christmas"').then(() => drawPostcard()).catch(() => {});
+    select(-1); kick();
+    if (document.fonts) Promise.all([document.fonts.load('400 128px "Great Vibes"'), document.fonts.load('700 26px Cinzel')]).then(() => drawPostcard()).catch(() => {});
   }
-  $('#againBtn').addEventListener('click', () => { P.stickers = null; });
+  $('#againBtn').addEventListener('click', () => { P.stickers = null; P.snow = false; P.fx = []; });
 
   // ---- sharing ----
   // Renders the clean card, turns it into a PNG, then redraws the editing view.
@@ -1412,6 +2097,7 @@
   requestAnimationFrame(tick);
   // Shortcut for designing the card: open index.html#postal to jump straight to it
   if (location.hash === '#postal') { $('#cover').classList.add('hide'); openPostal(); }
+  else startStory();
 })();
 </script>
 </body>
