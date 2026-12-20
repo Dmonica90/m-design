@@ -32,7 +32,12 @@
   .hud{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;opacity:0;transition:opacity .4s}
   body.playing .hud{opacity:1}
   #musicBtn{position:fixed;z-index:40;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));transition:right .3s,opacity .2s}
-  body.playing #musicBtn{right:calc(max(12px,env(safe-area-inset-right)) + 54px)}
+  body.playing #musicBtn{right:calc(max(12px,env(safe-area-inset-right)) + 108px)}
+  .hud-btns{display:flex;gap:10px;pointer-events:auto}
+  body.playing:has(.modal.open) #musicBtn{right:max(12px,env(safe-area-inset-right))}
+  body.mobile.playing:has(.modal.open) #musicBtn{top:max(12px,env(safe-area-inset-top));bottom:auto;right:calc(max(12px,env(safe-area-inset-right)) + 108px)}
+  .card .btn.ghost{color:var(--navy);border-color:#0b1d4a40;margin:6px}
+  body.mobile .card .actions .btn.ghost{margin:10px 0 0}
   #musicBtn.off{background:#3a4a6b;border-color:#8a9bbd;box-shadow:0 3px 0 #22304d}
   #musicBtn.off::after{content:"";position:absolute;left:9px;right:9px;top:50%;height:3px;background:#fff;transform:rotate(-45deg);border-radius:2px}
   body:has(.modal.open) #musicBtn,body:has(#postal.open) #musicBtn{top:auto;bottom:max(12px,env(safe-area-inset-bottom))}
@@ -43,6 +48,7 @@
   .slots{display:flex;gap:6px}
   .slot{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:#ffffff14;border:2px dashed #ffffff44;filter:grayscale(1);opacity:.45;transition:.4s}
   .slot.won{filter:none;opacity:1;border:2px solid var(--gold);background:#c8102e;transform:scale(1.1);box-shadow:0 0 12px #f4c430aa}
+  @media (max-width:420px){.slots{gap:4px}.slot{width:30px;height:30px;font-size:16px}.needs{padding:7px 10px}.needs small{font-size:9.5px;letter-spacing:.05em}}
   .round-btn{pointer-events:auto;width:44px;height:44px;border-radius:50%;border:2px solid var(--gold);background:var(--red);color:#fff;font-size:20px;box-shadow:0 3px 0 var(--red2)}
   .hint{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#0b1d4acc;border:1px solid #ffffff33;border-radius:999px;padding:8px 18px;font-size:14px;font-weight:700;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .6s}
   .hint.show{opacity:1}
@@ -297,7 +303,7 @@
       <small id="needsLabel">Para el árbol</small>
       <div class="slots" id="slots"></div>
     </div>
-    <button class="round-btn" id="muteBtn" aria-label="Sonido">🔊</button>
+    <div class="hud-btns"><button class="round-btn" id="menuBtn" aria-label="Volver al menú" title="Volver al menú">🏠</button><button class="round-btn" id="muteBtn" aria-label="Sonido">🔊</button></div>
   </div>
   <div class="hint" id="hint"><span class="k-desk">Espacio o toca la pantalla para saltar · ¡en el aire puedes saltar otra vez!</span><span class="k-phone">Toca para saltar · ¡toca otra vez en el aire!</span></div>
   <div class="cookie-bar" id="cookieBar" aria-label="Galletas de energía">
@@ -345,7 +351,17 @@
       <div class="howto-item"><canvas data-demo="obstacles" width="192" height="144"></canvas><div><b>🪨 Obstáculos</b><p>Rocas, troncos y estalactitas te frenan y te quitan una galleta. Mira la sombra en la nieve: ahí cae la estalactita.</p></div></div>
       <div class="howto-item"><canvas data-demo="jump" width="192" height="144"></canvas><div><b>👆 Saltar</b><p><span class="k-desk"><b style="display:inline;color:inherit">Espacio</b> o <b style="display:inline;color:inherit">↑</b> para saltar, y otra vez en el aire para el doble salto.</span><span class="k-phone">Toca la pantalla para saltar, y toca otra vez en el aire para el doble salto.</span></p></div></div>
     </div>
-    <div class="actions"><button class="btn" id="howtoBtn">¡A deslizar! 🛷</button></div>
+    <div class="actions"><button class="btn ghost" id="howtoBack">← Cambiar nivel</button><button class="btn" id="howtoBtn">¡A deslizar! 🛷</button></div>
+  </div>
+</div>
+
+<!-- ===== Leave the run? ===== -->
+<div class="modal" id="menuAsk" role="dialog" aria-modal="true" aria-labelledby="menuAskTitle">
+  <div class="card" style="width:min(440px,96vw);text-align:center">
+    <div class="badge">🏠</div>
+    <h2 class="title-font" id="menuAskTitle">¿Volver al menú?</h2>
+    <p class="body">Perderás los regalos que llevas en esta partida.</p>
+    <div class="actions"><button class="btn ghost" id="menuGo">Ir al menú</button><button class="btn" id="menuStay">Seguir jugando</button></div>
   </div>
 </div>
 
@@ -837,7 +853,9 @@
   }
   addEventListener('keydown', e => {
     if (e.target.matches && e.target.matches('input,textarea')) return;
-    const open = ['howto', 'info', 'final'].find(id => $('#' + id).classList.contains('open'));
+    const open = ['menuAsk', 'howto', 'info', 'final'].find(id => $('#' + id).classList.contains('open'));
+    if (open === 'menuAsk') { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeMenuAsk(); } return; }
+    if (!open && e.key === 'Escape' && S.mode === 'play') { e.preventDefault(); openMenuAsk(); return; }
     if (open) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ({ howto: closeHowto, info: closeInfo, final: closeFinal })[open](); } return; }
     if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
       if (S.mode === 'play') { e.preventDefault(); jump(); }
@@ -1267,7 +1285,36 @@
   function closeHowto() { $('#howto').classList.remove('open'); startGame(); }
   $('#howtoBtn').addEventListener('click', closeHowto);
   $('#startBtn').addEventListener('click', openHowto);
-  $('#againBtn').addEventListener('click', startGame);
+  $('#howtoBack').addEventListener('click', () => { $('#howto').classList.remove('open'); music.level('cover'); $('#startBtn').focus(); });
+  // ---- back to the level menu (from the run, the how-to or the postcard) ----
+  function goToMenu() {
+    ['postal', 'final', 'info', 'howto', 'menuAsk'].forEach(id => $('#' + id).classList.remove('open'));
+    stopNarration();
+    document.body.classList.remove('playing');
+    resetState('attract');
+    $('#cover').classList.remove('hide');
+    $('#cover').classList.add('ready');
+    $('.story-bar').style.display = 'none';
+    music.level('cover');
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    setTimeout(() => { const b = $('#levelChips .chip.on'); if (b) b.focus(); }, 50);
+  }
+  function openMenuAsk() {
+    if (S.mode !== 'play' || S.paused) return;
+    S.paused = true;
+    $('#menuAsk').classList.add('open');
+    setTimeout(() => $('#menuStay').focus(), 50);
+  }
+  function closeMenuAsk() {
+    $('#menuAsk').classList.remove('open');
+    last = performance.now();
+    S.paused = false;
+    cvs.focus();
+  }
+  $('#menuBtn').addEventListener('click', e => { e.currentTarget.blur(); openMenuAsk(); });
+  $('#menuStay').addEventListener('click', closeMenuAsk);
+  $('#menuGo').addEventListener('click', goToMenu);
+  $('#againBtn').addEventListener('click', goToMenu);
 
   /* =====================================================================
      DRAWING HELPERS (shared by game and postcard)
