@@ -109,6 +109,8 @@
   .story-bar .skip{background:none;border:0;color:#c7d7f5;font-weight:800;font-size:15px;text-decoration:underline;padding:8px 4px}
   .narr-btn.inline{position:static;background:#ffffff1f;color:#fff;border-color:#ffffff40;box-shadow:none;margin-left:10px;vertical-align:middle;font-family:Nunito,system-ui,sans-serif;letter-spacing:0}
   .narr-btn.inline.off{color:#c7d7f5}
+  .lang-btn{background:#ffffff1f;color:#fff;border:2px solid #ffffff40;border-radius:999px;padding:6px 12px;font:800 13px Nunito,system-ui,sans-serif;letter-spacing:0;text-transform:none;margin-left:8px;vertical-align:middle;cursor:pointer}
+  .lang-btn:hover{background:#ffffff33}
   .btn{border:0;border-radius:999px;padding:14px 28px;background:var(--red);color:#fff;font-weight:900;font-size:18px;letter-spacing:.02em;box-shadow:0 5px 0 var(--red2),0 10px 24px #0006;transition:transform .1s}
   .btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--red2)}
   .btn.gold{background:var(--gold);color:var(--ink);box-shadow:0 5px 0 #a87d0d}
@@ -325,7 +327,7 @@
 <section id="cover">
   <div class="cover-card">
    <div class="cover-top">
-    <p class="eyebrow">Un cuento de Navidad <button class="narr-btn inline" aria-label="Narración">🔊 Voz</button></p>
+    <p class="eyebrow">Un cuento de Navidad <button class="narr-btn inline" aria-label="Narración">🔊 Voz</button><button class="lang-btn" id="langBtn">🌐 English</button></p>
     <h1 class="title-font">La magia del árbol de Navidad</h1>
     <p id="coverText"></p>
    </div>
@@ -513,6 +515,129 @@
 <script>
 (() => {
   'use strict';
+  /* =====================================================================
+     LANGUAGE — Spanish or English. Chosen with the ES/EN button on the cover
+     (saved on this device), or with ?lang=en in the link. T_(es, en) picks the text.
+     ===================================================================== */
+  const LANG = (() => {
+    const q = new URLSearchParams(location.search).get('lang');
+    if (q === 'es' || q === 'en') { try { localStorage.setItem('lang', q); } catch (e) {} return q; }
+    try { const v = localStorage.getItem('lang'); if (v === 'es' || v === 'en') return v; } catch (e) {}
+    return /^es/i.test(navigator.language || 'es') ? 'es' : 'en';
+  })();
+  const EN = LANG === 'en';
+  const T_ = (es, en) => EN ? en : es;
+  document.documentElement.lang = LANG;
+  // Static page text in English: every text node and label found here is swapped.
+  if (EN) {
+    const HTML_EN = {
+    "Para el árbol": "For the tree",
+    "Espacio o toca la pantalla para saltar · ¡en el aire puedes saltar otra vez!": "Space or tap the screen to jump · you can jump again in the air!",
+    "Toca para saltar · ¡toca otra vez en el aire!": "Tap to jump · tap again in the air!",
+    "Energía": "Energy",
+    "¡Sin galletas! Vas más lento": "No cookies! You go slower",
+    "Un cuento de Navidad": "A Christmas story",
+    "La magia del árbol de Navidad": "The Magic of the Christmas Tree",
+    "▶ Escuchar el cuento": "▶ Listen to the story",
+    "Saltar": "Skip",
+    "Dificultad": "Difficulty",
+    "⛄ Fácil": "⛄ Easy",
+    "🔥 Difícil": "🔥 Hard",
+    "¡Que empiece la aventura! 🛷": "Let the adventure begin! 🛷",
+    "Salta con": "Jump with",
+    "Espacio": "Space",
+    "o tocando la pantalla.": "or by tapping the screen.",
+    "o": "or",
+    "Toca la pantalla para saltar.": "Tap the screen to jump.",
+    "Antes de salir": "Before you go",
+    "¿Cómo se juega?": "How to play",
+    "🎁 Regalos": "🎁 Gifts",
+    "Atrapa los 5 regalos. Cada uno guarda un secreto del árbol de Navidad.": "Catch the 5 gifts. Each one holds a secret of the Christmas tree.",
+    "🍪 Galletas de jengibre": "🍪 Gingerbread cookies",
+    "Son tu energía: con más galletas vas más rápido. Se gastan con el tiempo; junta más en el camino y sobre las plataformas. ¡Con las 5 rompes obstáculos!": "They're your energy: the more cookies, the faster you go. They run out over time; collect more along the way and on the platforms. With all 5 you smash through obstacles!",
+    "🪨 Obstáculos": "🪨 Obstacles",
+    "Rocas, troncos y estalactitas te frenan y te quitan una galleta. Mira la sombra en la nieve: ahí cae la estalactita.": "Rocks, logs and icicles slow you down and take one cookie. Watch the shadow on the snow: that's where the icicle falls.",
+    "👆 Saltar": "👆 Jump",
+    "para saltar, y otra vez en el aire para el doble salto.": "to jump, and again in the air for a double jump.",
+    "Toca la pantalla para saltar, y toca otra vez en el aire para el doble salto.": "Tap the screen to jump, and tap again in the air for a double jump.",
+    "← Cambiar nivel": "← Change level",
+    "¡A deslizar! 🛷": "Let's ride! 🛷",
+    "¿Volver al menú?": "Back to the menu?",
+    "Perderás los regalos que llevas en esta partida.": "You'll lose the gifts you've collected in this run.",
+    "Ir al menú": "Go to menu",
+    "Seguir jugando": "Keep playing",
+    "¿Sabías que…?": "Did you know…?",
+    "Comparte un poquito de su magia": "Share a little of its magic",
+    "¡La Navidad brilla!": "Christmas shines!",
+    "Crear mi postal ✉️": "Create my postcard ✉️",
+    "Último paso": "Last step",
+    "Decora y envía tu postal": "Decorate and send your postcard",
+    "Elige un fondo, decora con lo que ganaste, agrega tu foto o tu logo y compártela.": "Pick a background, decorate with what you won, add your photo or logo and share it.",
+    "Tu imagen": "Your image",
+    "1 · Crea": "1 · Create",
+    "Formato": "Format",
+    "Fondo": "Background",
+    "Decorar": "Decorate",
+    "↺ Empezar de nuevo": "↺ Start over",
+    "2 · Personaliza y envía": "2 · Personalize and send",
+    "Imagen": "Image",
+    "📷 Foto instantánea": "📷 Instant photo",
+    "Subir imagen": "Upload image",
+    "Quitar": "Remove",
+    "Opcional": "Optional",
+    "Mensaje": "Message",
+    "✍️ Escribir mi mensaje": "✍️ Write my message",
+    "💬 Usar uno sugerido": "💬 Use a suggestion",
+    "Firma": "Signature",
+    "Compartir": "Share",
+    "Descargar": "Download",
+    "Jugar otra vez": "Play again",
+    "En el celular, WhatsApp y Compartir envían la imagen directamente. En computadora la descargamos y abrimos WhatsApp para que la adjuntes.": "On a phone, WhatsApp and Share send the image directly. On a computer we download it and open WhatsApp so you can attach it.",
+    "WhatsApp y Compartir envían tu postal como imagen. Descargar la guarda en tu teléfono.": "WhatsApp and Share send your postcard as an image. Download saves it to your phone.",
+    "Foto": "Photo",
+    "Enviar": "Send",
+    "💜 @monis_vrl y @nandobango": "💜 @monis_vrl & @nandobango",
+    "Música": "Music",
+    "Detener la música": "Stop the music",
+    "Juego: desliza en trineo y recoge regalos": "Game: sled down and collect gifts",
+    "Volver al menú": "Back to the menu",
+    "Sonido": "Sound",
+    "Galletas de energía": "Energy cookies",
+    "Narración": "Narration",
+    "Mr. Copo junto a su árbol completo": "Mr. Copo next to his finished tree",
+    "Vista previa de la postal": "Postcard preview",
+    "Girar a la izquierda": "Rotate left",
+    "Girar a la derecha": "Rotate right",
+    "Más chica": "Smaller",
+    "Más grande": "Bigger",
+    "Como estaba": "Reset",
+    "Más chico": "Smaller",
+    "Traer al frente": "Bring to front",
+    "Borrar": "Delete",
+    "Escribe aquí tu mensaje navideño…": "Write your Christmas message here…",
+    "Tu nombre o el de tu equipo (opcional)": "Your name or your team's (optional)",
+    "Secciones de la postal": "Postcard sections"
+    };
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n; (n = walk.nextNode());) {
+      const k = n.nodeValue.trim();
+      if (k && HTML_EN[k]) n.nodeValue = n.nodeValue.replace(k, HTML_EN[k]);
+    }
+    document.querySelectorAll('[aria-label],[title],[placeholder]').forEach(el => ['aria-label', 'title', 'placeholder'].forEach(a => {
+      const v = el.getAttribute(a); if (v && HTML_EN[v]) el.setAttribute(a, HTML_EN[v]);
+    }));
+    document.title = 'The Magic of the Christmas Tree';
+  }
+  // ES / EN switch on the cover: remembers the choice and reloads in the other language.
+  { const b = document.getElementById('langBtn');
+    b.textContent = EN ? '🌐 Español' : '🌐 English';
+    b.setAttribute('aria-label', EN ? 'Cambiar a español' : 'Switch to English');
+    b.addEventListener('click', () => {
+      const to = EN ? 'es' : 'en';
+      try { localStorage.setItem('lang', to); } catch (e) {}
+      const u = new URL(location.href); u.searchParams.set('lang', to); location.href = u.toString();
+    });
+  }
 
   /* =====================================================================
      CONTENT — edit freely
@@ -542,20 +667,35 @@
       fact:'La magia continúa contigo: coloca la estrella, crea tu postal y comparte la alegría de estas fiestas.' },
   ];
 
+  if (EN) [
+    { title: 'A tree full of hope', q: 'It all began centuries ago, in the middle of winter.', body: "Our story begins many centuries ago, when winters seemed endless.\nWhile other trees lost their leaves, pines and firs kept their beautiful green color, reminding people that spring would return.\nCenturies later, in German lands, families began bringing these trees into their homes to celebrate Christmas.\nAnd so began a tradition that would travel all around the world.",
+      fact: "The first Christmas trees were decorated with fruit, sweets and paper figures. Very different from today's!" },
+    { title: 'Little Christmas jewels', q: 'The tree began to fill with color.', body: "But those trees needed a little bit of color.\nFamilies began decorating them with apples, nuts and sweets.\nIn a small town in Germany called Lauscha, glassmakers brought delicate, shiny ornaments to life.\nOver time, these little jewels traveled from home to home, filling trees with color, memories and wonder.",
+      fact: 'In Mexico, Tlalpujahua, Michoacán, is famous for its handmade ornaments. Each one carries a little bit of tradition.' },
+    { title: 'A light in the darkness', q: 'The tradition crossed borders and began to shine.', body: "Little by little, the magic of the tree crossed borders.\nIn 1848, an illustration of Queen Victoria and her family gathered around a Christmas tree helped make this tradition popular in Britain.\nTrees that once glowed with tiny candles began to light up with electric lights.\nAnd that old custom came to light up homes and town squares all over the world.",
+      fact: 'Lighting up the tree became one of the most awaited moments of Christmas, in homes and town squares in many cities.' },
+    { title: 'The gift of sharing', q: 'Every family made the tree their own.', body: "Soon, families found a place under the branches of the tree to keep little surprises.\nInspired by stories of generosity, like those of Saint Nicholas and the Three Kings, they made gifts a way to show their love.\nBecause some of the most beautiful Christmas memories are made when we share moments with the people we love.",
+      fact: "In Mexico, the tree shares the holidays with nativity scenes, posadas and the gifts of Three Kings' Day." },
+    { title: 'A star for everyone', q: 'From a local tradition to a worldwide symbol.', body: "Only one last detail was missing.\nAt the very top of the tree, a star recalled the story of Bethlehem and stood for hope.\nToday, after so many centuries, millions of trees shine in different corners of the planet. Each one has its own colors, stories and traditions.",
+      fact: 'The magic continues with you: place the star, create your postcard and share the joy of the holidays.' },
+  ].forEach((t, i) => Object.assign(ITEMS[i], t));
+
   // Narration, one file per screen (assets/sound/). The text on screen writes itself at the pace of the voice.
-  const NARRATION = {
-    intro: 'assets/sound/NarracionP1_es.mp3',
-    items: ['assets/sound/NarracionP2_es.mp3', 'assets/sound/NarracionP3_es.mp3', 'assets/sound/NarracionP4_es.mp3', 'assets/sound/NarracionP5_es.mp3', 'assets/sound/NarracionP6_es.mp3'],
-    final: 'assets/sound/NarracionP7_es.mp3',
-  };
+  const NARR = n => EN ? `assets/sound/NarracionP${n}_en.m4a` : `assets/sound/NarracionP${n}_es.mp3`;
+  const NARRATION = { intro: NARR(1), items: [2, 3, 4, 5, 6].map(NARR), final: NARR(7) };
   // When each piece of text is spoken: [seconds, characters typed] pairs, measured from the pauses in each audio.
   // If an audio is re-recorded, the text falls back to following the audio length evenly.
-  const NARR_SYNC = {"intro":[[0.06,0],[2.03,32],[4.28,32],[6.31,68],[6.87,68],[8.63,98],[8.94,98],[11.0,129],[11.83,129],[15.04,175],[15.44,175],[17.19,204],[17.89,204],[21.7,263],[22.72,263],[27.6,348]],"i1":[[0.26,0],[2.35,45],[2.79,45],[6.02,106],[6.4,106],[9.36,167],[10.32,167],[11.13,187],[11.43,187],[12.41,208],[12.88,208],[17.19,294],[17.99,294],[21.75,367],[23.08,367],[26.41,427]],"i2":[[0.18,0],[4.2,68],[4.97,68],[7.71,122],[8.07,122],[11.96,191],[13.06,191],[13.82,205],[14.18,205],[17.01,256],[17.39,256],[19.07,287],[19.35,287],[20.02,296],[20.33,296],[20.97,305],[22.17,305],[23.01,319],[23.31,319],[25.58,359]],"i3":[[0.15,0],[1.91,38],[2.23,38],[10.26,198],[11.09,198],[11.74,211],[12.03,211],[14.01,251],[14.47,251],[16.94,297],[17.92,297],[22.71,377]],"i4":[[0.15,0],[5.71,100],[6.53,100],[11.01,183],[11.41,183],[14.51,241],[15.59,241],[18.6,300],[19.01,300],[21.96,355]],"i5":[[0.33,0],[3.13,47],[3.88,47],[5.45,71],[5.95,71],[8.32,104],[8.59,104],[10.15,129],[11.02,129],[13.17,160],[13.58,160],[17.12,224],[17.75,224],[19.69,260],[19.97,260],[21.48,285]],"final":[[0.24,0],[4.9,75],[5.89,75],[7.71,105],[8.41,105],[10.77,145],[11.33,145],[12.21,161],[12.61,161],[13.6,179],[13.93,179],[16.01,219],[16.81,219],[17.27,226],[17.66,226],[19.07,253],[19.46,253],[22.25,304],[23.28,304],[24.31,320]]};
+  const NARR_SYNC = EN ? {"intro":[[0.14,0],[2.0,30],[3.82,30],[5.66,87],[6.28,87],[9.76,156],[10.7,156],[13.46,190],[13.9,190],[19.58,253],[20.36,253],[24.58,330]],"i1":[[0.12,0],[2.5,37],[2.82,37],[4.6,66],[5.56,66],[7.36,103],[7.72,103],[10.52,152],[10.86,152],[13.0,195],[13.68,195],[15.78,229],[16.16,229],[19.9,306],[20.44,306],[23.92,370]],"i2":[[0.1,0],[2.12,46],[2.8,46],[6.4,90],[6.94,90],[9.16,150],[9.56,150],[12.8,180],[13.54,180],[17.18,264],[17.66,264],[21.24,310]],"i3":[[0.12,0],[3.64,57],[4.48,57],[5.64,66],[5.94,66],[12.26,195],[12.76,195],[15.66,276],[15.96,276],[23.6,355]],"i4":[[0.12,0],[5.02,86],[5.6,86],[9.96,171],[10.3,171],[12.78,213],[13.76,213],[19.22,322]],"i5":[[0.12,0],[2.1,34],[2.88,34],[10.96,154],[11.36,154],[14.54,214],[15.24,214],[18.38,266]],"final":[[0.12,0],[4.8,71],[5.86,71],[7.64,96],[8.26,96],[10.22,130],[10.82,130],[11.84,150],[12.22,150],[15.34,206],[16.2,206],[18.46,239],[18.98,239],[21.9,297],[22.88,297],[24.16,313]]} : {"intro":[[0.06,0],[2.03,32],[4.28,32],[6.31,68],[6.87,68],[8.63,98],[8.94,98],[11.0,129],[11.83,129],[15.04,175],[15.44,175],[17.19,204],[17.89,204],[21.7,263],[22.72,263],[27.6,348]],"i1":[[0.26,0],[2.35,45],[2.79,45],[6.02,106],[6.4,106],[9.36,167],[10.32,167],[11.13,187],[11.43,187],[12.41,208],[12.88,208],[17.19,294],[17.99,294],[21.75,367],[23.08,367],[26.41,427]],"i2":[[0.18,0],[4.2,68],[4.97,68],[7.71,122],[8.07,122],[11.96,191],[13.06,191],[13.82,205],[14.18,205],[17.01,256],[17.39,256],[19.07,287],[19.35,287],[20.02,296],[20.33,296],[20.97,305],[22.17,305],[23.01,319],[23.31,319],[25.58,359]],"i3":[[0.15,0],[1.91,38],[2.23,38],[10.26,198],[11.09,198],[11.74,211],[12.03,211],[14.01,251],[14.47,251],[16.94,297],[17.92,297],[22.71,377]],"i4":[[0.15,0],[5.71,100],[6.53,100],[11.01,183],[11.41,183],[14.51,241],[15.59,241],[18.6,300],[19.01,300],[21.96,355]],"i5":[[0.33,0],[3.13,47],[3.88,47],[5.45,71],[5.95,71],[8.32,104],[8.59,104],[10.15,129],[11.02,129],[13.17,160],[13.58,160],[17.12,224],[17.75,224],[19.69,260],[19.97,260],[21.48,285]],"final":[[0.24,0],[4.9,75],[5.89,75],[7.71,105],[8.41,105],[10.77,145],[11.33,145],[12.21,161],[12.61,161],[13.6,179],[13.93,179],[16.01,219],[16.81,219],[17.27,226],[17.66,226],[19.07,253],[19.46,253],[22.25,304],[23.28,304],[24.31,320]]};
   const MUSIC_SRC = 'assets/sound/musica-loop.m4a';
   // Text shown while NarracionP7 plays (each \n starts a new line).
-  const FINAL_TEXT = 'Y esta noche, Mr. Copo ha encontrado todo lo necesario para crear el suyo.\nNuestra aventura termina aquí, pero la tuya está a punto de comenzar.\nDecora tu árbol, escribe un deseo y crea una postal para alguien especial.\nQuizá, en algún rincón del mundo, tu mensaje sea el comienzo de un hermoso recuerdo.\n¡Feliz Navidad!';
+  const FINAL_TEXT = EN ? "And tonight, Mr. Copo has found everything he needs to create his own.\nOur adventure ends here, but yours is just about to begin.\nDecorate your tree, write a wish and create a postcard for someone special.\nPerhaps, somewhere in the world, your message will be the beginning of a beautiful memory.\nMerry Christmas!" : 'Y esta noche, Mr. Copo ha encontrado todo lo necesario para crear el suyo.\nNuestra aventura termina aquí, pero la tuya está a punto de comenzar.\nDecora tu árbol, escribe un deseo y crea una postal para alguien especial.\nQuizá, en algún rincón del mundo, tu mensaje sea el comienzo de un hermoso recuerdo.\n¡Feliz Navidad!';
 
-  const SUGGESTIONS = [
+  const SUGGESTIONS = EN ? [
+    'May this Christmas fill your home with light, hugs and moments that last forever. Happy holidays!',
+    'Thank you for an amazing year. Wishing you a Christmas full of joy and a New Year full of achievements.',
+    'Like the lights on the tree, may you shine in every moment of the new year. Merry Christmas!',
+    'Peace, love and lots of hot chocolate. Happy holidays from the whole team!',
+  ] : [
     'Que esta Navidad llene tu casa de luz, abrazos y momentos que se queden para siempre. ¡Felices fiestas!',
     'Gracias por un año increíble. Te deseo una Navidad llena de alegría y un Año Nuevo lleno de logros.',
     'Como las luces del árbol, que brilles en cada momento de este nuevo año. ¡Feliz Navidad!',
@@ -661,10 +801,10 @@
   const $ = s => document.querySelector(s);
   const cvs = $('#game'), ctx = cvs.getContext('2d');
   const slotsEl = $('#slots');
-  $('#coverText').textContent = `Era una fría noche de diciembre. La nieve cubría las montañas y las estrellas iluminaban el cielo.\nMientras todos preparaban sus hogares para celebrar la Navidad, ${HERO} se preguntaba algo…\n¿Alguna vez te has preguntado por qué decoramos un árbol cada Navidad?\nAcompáñalo en una aventura para descubrir los secretos de esta maravillosa tradición.`;
+  $('#coverText').textContent = EN ? "It was a cold December night. Snow covered the mountains and the stars lit up the sky.\nWhile everyone was getting their homes ready to celebrate Christmas, Mr. Copo was wondering something…\nHave you ever wondered why we decorate a tree every Christmas?\nJoin him on an adventure to discover the secrets of this wonderful tradition.".replace('Mr. Copo', HERO) : `Era una fría noche de diciembre. La nieve cubría las montañas y las estrellas iluminaban el cielo.\nMientras todos preparaban sus hogares para celebrar la Navidad, ${HERO} se preguntaba algo…\n¿Alguna vez te has preguntado por qué decoramos un árbol cada Navidad?\nAcompáñalo en una aventura para descubrir los secretos de esta maravillosa tradición.`;
   // Cover: the scene stays still and Mr. Copo stands thinking (tilting his head) the whole time.
   const introThinking = () => !$('#cover').classList.contains('hide');
-  $('#needsLabel').textContent = `La historia del árbol`;
+  $('#needsLabel').textContent = T_('La historia del árbol', 'The story of the tree');
   ITEMS.forEach(it => { const d = document.createElement('div'); d.className = 'slot'; d.textContent = it.icon; d.title = it.title; slotsEl.appendChild(d); });
 
   /* =====================================================================
@@ -775,7 +915,7 @@
       setCookies(4); S.burn = 0;
       S.shake = .3; sfx.smash(); buzz([30, 30, 60]);
       burst(x, y, 26, OBS_COL[o.type], 1.6); burst(x, y, 30, '#ffffff', 1.7); sparkle(x, y);
-      toast('¡Turbo de jengibre! 💥');
+      toast(T_('¡Turbo de jengibre! 💥', 'Gingerbread turbo! 💥'));
       return true;
     }
     p.stun = D.stun; p.vy = Math.min(p.vy, o.type === 'ice' && o.state !== 'stuck' ? -160 : -200); p.ground = false; p.plat = null; p.jumps = 2;
@@ -824,7 +964,7 @@
     const r = cookieBar.getBoundingClientRect();
     requestAnimationFrame(() => { f.style.transform = `translate(${r.left + r.width / 2 - sx}px,${r.top - sy}px) scale(.6)`; f.style.opacity = '0'; });
     setTimeout(() => f.remove(), 800);
-    if (before === 4) toast('¡Barra llena! Rompes lo que se cruce 💥');
+    if (before === 4) toast(T_('¡Barra llena! Rompes lo que se cruce 💥', 'Full bar! You smash whatever gets in your way 💥'));
   }
 
   function obstacle(x, type) {
@@ -922,7 +1062,7 @@
       S.burn += dt;
       const lastCk = cookieIcons.children[S.cookies - 1], low = S.burn > D.cookieTime - 2;   // last cookie blinks before it's eaten
       if (lastCk && lastCk.classList.contains('low') !== low) lastCk.classList.toggle('low', low);
-      if (S.burn >= D.cookieTime) { S.burn = 0; setCookies(S.cookies - 1); if (!S.cookies) { sfx.empty(); toast('¡Sin galletas! Busca más 🍪'); } }
+      if (S.burn >= D.cookieTime) { S.burn = 0; setCookies(S.cookies - 1); if (!S.cookies) { sfx.empty(); toast(T_('¡Sin galletas! Busca más 🍪', 'Out of cookies! Find more 🍪')); } }
     }
 
     // vertical
@@ -964,7 +1104,7 @@
           o.vy += 1900 * dt; o.y += o.vy * dt;
           const tip = o.y + 62;
           if (!o.hit && p.stun <= 0 && Math.abs(o.x - p.x) < 26 && tip > p.y - 105 && o.y < p.y) {
-            if (crash(o, o.x, p.y - 80, '¡Una estalactita de hielo!')) { o.state = 'gone'; continue; }
+            if (crash(o, o.x, p.y - 80, T_('¡Una estalactita de hielo!', 'Look out, an icicle!'))) { o.state = 'gone'; continue; }
           }
           if (tip >= gy + 10) { o.state = 'stuck'; o.y = gy + 10 - 62; S.shake = Math.max(S.shake, .12); burst(o.x, gy, 16, '#dff3ff', 1); sfx.thud(); }
         }
@@ -973,7 +1113,7 @@
       if (o.hit || p.stun > 0) continue;
       const top = groundY(o.x) - o.h;
       if (Math.abs(o.x - p.x) < o.w / 2 + 24 && p.y > top + 8)
-        crash(o, o.x, top, { rock: '¡Auch, una roca!', log: '¡Cuidado con los troncos!', ice: '¡Hielo en el camino!' }[o.type]);
+        crash(o, o.x, top, (EN ? { rock: 'Ouch, a rock!', log: 'Watch out for logs!', ice: 'Ice on the track!' } : { rock: '¡Auch, una roca!', log: '¡Cuidado con los troncos!', ice: '¡Hielo en el camino!' })[o.type]);
     }
 
     // gingerbread cookies
@@ -992,7 +1132,7 @@
       const gx = g.x, gy = groundY(g.x) - 60 - g.hover + Math.sin(g.t * 3) * 6;
       const px = p.x, py = p.y - 50;
       if (Math.hypot(gx - px, gy - py) < 52) collect(gx, gy);
-      else if (g.x < p.x - 90) { spawnGift(VW + 400); toast('¡Se escapó! Ahí viene otro 🎁'); }
+      else if (g.x < p.x - 90) { spawnGift(VW + 400); toast(T_('¡Se escapó! Ahí viene otro 🎁', 'It got away! Here comes another 🎁')); }
     }
 
     // particles
@@ -1034,13 +1174,13 @@
     ic.classList.toggle('pic', !!src);
     if (src) { ic.textContent = ''; const im = new Image(); im.alt = ''; im.src = src; im.onerror = () => { ic.classList.remove('pic'); ic.textContent = it.icon; }; ic.appendChild(im); }
     else ic.textContent = it.icon;
-    $('#infoStep').textContent = `Capítulo ${n} de ${ITEMS.length}`;
+    $('#infoStep').textContent = T_(`Capítulo ${n} de ${ITEMS.length}`, `Chapter ${n} of ${ITEMS.length}`);
     $('#infoTitle').textContent = it.title;
     $('#infoQ').textContent = it.q;
     narrate($('#infoBody'), it.body, NARRATION.items[n - 1], null, NARR_SYNC['i' + n]);
     music.level('popup');
     $('#infoFact').textContent = it.fact;
-    $('#infoBtn').textContent = n === ITEMS.length ? '¡Coronar el árbol! ⭐' : '¡Sigamos la aventura!';
+    $('#infoBtn').textContent = n === ITEMS.length ? T_('¡Coronar el árbol! ⭐', 'Crown the tree! ⭐') : T_('¡Sigamos la aventura!', 'On with the adventure!');
     $('#info').classList.add('open');
     setTimeout(() => $('#infoBtn').focus(), 50);
   }
@@ -1094,7 +1234,7 @@
       if (iOS && !gain && location.protocol !== 'file:') { const a = audio(); if (a) { try { const n = a.createMediaElementSource(el); gain = a.createGain(); n.connect(gain).connect(a.destination); } catch (e) {} } }
       apply(); el.play().then(() => level(), () => {});
     }
-    function button() { const b = $('#musicBtn'); b.classList.toggle('off', !on); b.title = on ? 'Detener la música' : 'Poner música'; }
+    function button() { const b = $('#musicBtn'); b.classList.toggle('off', !on); b.title = on ? T_('Detener la música', 'Stop the music') : T_('Poner música', 'Play music'); }
     $('#musicBtn').addEventListener('click', e => {
       on = !on; localStorage.setItem('musica', on ? 'on' : 'off'); button(); e.currentTarget.blur();
       if (on) start(); else el.pause();
@@ -1106,7 +1246,7 @@
     return { start, level };
   })();
   let narrOn = localStorage.getItem('narracion') !== 'off', typing = null;
-  function narrButtons() { document.querySelectorAll('.narr-btn').forEach(b => { b.textContent = narrOn ? '🔊 Voz' : '🔇 Voz'; b.classList.toggle('off', !narrOn); b.title = narrOn ? 'Silenciar la narración' : 'Activar la narración'; }); }
+  function narrButtons() { document.querySelectorAll('.narr-btn').forEach(b => { b.textContent = narrOn ? T_('🔊 Voz', '🔊 Voice') : T_('🔇 Voz', '🔇 Voice'); b.classList.toggle('off', !narrOn); b.title = narrOn ? T_('Silenciar la narración', 'Mute the narration') : T_('Activar la narración', 'Turn on the narration'); }); }
   narrButtons();
   document.querySelectorAll('.narr-btn').forEach(b => b.addEventListener('click', e => {
     narrOn = !narrOn; localStorage.setItem('narracion', narrOn ? 'on' : 'off'); narrButtons(); e.currentTarget.blur();
@@ -1263,7 +1403,11 @@
     const h = $('#hint'); h.classList.add('show'); setTimeout(() => h.classList.remove('show'), 4500);
     cvs.focus();
   }
-  const LEVEL_DESC = {
+  const LEVEL_DESC = EN ? {
+    facil: 'Slower, few obstacles and gifts close to the snow.',
+    normal: 'The perfect balance between a ride and a challenge.',
+    dificil: 'Faster, more rocks and gifts that need a double jump.',
+  } : {
     facil: 'Más lento, pocos obstáculos y regalos a ras de nieve.',
     normal: 'El equilibrio perfecto entre paseo y reto.',
     dificil: 'Más rápido, más rocas y regalos que piden doble salto.',
@@ -1693,36 +1837,36 @@
 
   // Six backgrounds: plain colours for now (the last one is the game's own illustrated backdrop). Drop assets/postal/fondo-N.png in and it replaces the colour.
   const THEMES = [
-    { name: 'Noche',  file: 'pfondo1', sky: ['#081a4d', '#2052b0'], glow: '#9cc2ff', title: '#f4c430', text: '#ffffff', shadow: '#06102b', swatch: '#123a8a', fx: .75 },
-    { name: 'Rojo',   file: 'pfondo2', sky: ['#5a0715', '#c8102e'], glow: '#ff9a9a', title: '#ffe08a', text: '#ffffff', shadow: '#3d0610', swatch: '#c8102e' },
-    { name: 'Verde',  file: 'pfondo3', sky: ['#05261a', '#1f7a50'], glow: '#9be6b9', title: '#ffe08a', text: '#ffffff', shadow: '#04170f', swatch: '#1f7a50' },
-    { name: 'Chimenea', file: 'pchimenea', sky: ['#6e1a12', '#c0402a'], glow: '#ffcf8a', title: '#ffe08a', text: '#ffffff', shadow: '#3d0a06', swatch: '#b5432a', fx: .3 },
-    { name: 'Dorado', file: 'pfondo4', sky: ['#e2b866', '#fff7e4'], glow: '#ffffff', title: '#b30d27', text: '#3a2a10', shadow: '#ffffff', swatch: '#f1d79a', light: true },
-    { name: 'Hielo',  file: 'pfondo5', sky: ['#86b6e6', '#f2f9ff'], glow: '#ffffff', title: '#1d3a7a', text: '#10213f', shadow: '#ffffff', swatch: '#bcdcf7', light: true },
-    { name: 'Bosque nevado', file: 'fondo', sky: ['#1d3f9e', '#8fc4f5'], glow: '#ffffff', title: '#f4c430', text: '#0b1d4a', sign: '#b30d27', shadow: '#06102b', swatch: '#3a6fd0', fx: .75 },   // the game's backdrop; fx keeps the moon in the vertical crop
+    { name: T_('Noche', 'Night'),  file: 'pfondo1', sky: ['#081a4d', '#2052b0'], glow: '#9cc2ff', title: '#f4c430', text: '#ffffff', shadow: '#06102b', swatch: '#123a8a', fx: .75 },
+    { name: T_('Rojo', 'Red'),   file: 'pfondo2', sky: ['#5a0715', '#c8102e'], glow: '#ff9a9a', title: '#ffe08a', text: '#ffffff', shadow: '#3d0610', swatch: '#c8102e' },
+    { name: T_('Verde', 'Green'),  file: 'pfondo3', sky: ['#05261a', '#1f7a50'], glow: '#9be6b9', title: '#ffe08a', text: '#ffffff', shadow: '#04170f', swatch: '#1f7a50' },
+    { name: T_('Chimenea', 'Fireplace'), file: 'pchimenea', sky: ['#6e1a12', '#c0402a'], glow: '#ffcf8a', title: '#ffe08a', text: '#ffffff', shadow: '#3d0a06', swatch: '#b5432a', fx: .3 },
+    { name: T_('Dorado', 'Gold'), file: 'pfondo4', sky: ['#e2b866', '#fff7e4'], glow: '#ffffff', title: '#b30d27', text: '#3a2a10', shadow: '#ffffff', swatch: '#f1d79a', light: true },
+    { name: T_('Hielo', 'Ice'),  file: 'pfondo5', sky: ['#86b6e6', '#f2f9ff'], glow: '#ffffff', title: '#1d3a7a', text: '#10213f', shadow: '#ffffff', swatch: '#bcdcf7', light: true },
+    { name: T_('Bosque nevado', 'Snowy forest'), file: 'fondo', sky: ['#1d3f9e', '#8fc4f5'], glow: '#ffffff', title: '#f4c430', text: '#0b1d4a', sign: '#b30d27', shadow: '#06102b', swatch: '#3a6fd0', fx: .75 },   // the game's backdrop; fx keeps the moon in the vertical crop
   ];
   const PALETTE = ['#c8102e', '#f4c430', '#2f6fd6', '#e3e8f0', '#1f8a5a', '#8a3ed6', '#ff6b9d'];
   let GROUND = LAY.ground;   // where the snowman, the tree and the gifts stand (changes with the format)
   const FGROUND = 830;      // ground line of the ending scene
   // Things on the card. w/h = size at scale 1; anchor 'bottom' stands on the ground.
   const STICKERS = {
-    arbol:    { label: 'Árbol',    w: 460, h: 560, anchor: 'bottom' },
-    estrella: { label: 'Estrella', w: 84,  h: 84,  anchor: 'center' },
-    esfera:   { label: 'Esfera',   w: 40,  h: 48,  anchor: 'center', color: '#c8102e' },
-    luces:    { label: 'Luces',    w: 240, h: 60,  anchor: 'center', color: 'multi', multi: true },
-    regalo:   { label: 'Regalo',   w: 66,  h: 80,  anchor: 'bottom', color: '#2f6fd6' },
+    arbol:    { label: T_('Árbol', 'Tree'),    w: 460, h: 560, anchor: 'bottom' },
+    estrella: { label: T_('Estrella', 'Star'), w: 84,  h: 84,  anchor: 'center' },
+    esfera:   { label: T_('Esfera', 'Ornament'),   w: 40,  h: 48,  anchor: 'center', color: '#c8102e' },
+    luces:    { label: T_('Luces', 'Lights'),    w: 240, h: 60,  anchor: 'center', color: 'multi', multi: true },
+    regalo:   { label: T_('Regalo', 'Gift'),   w: 66,  h: 80,  anchor: 'bottom', color: '#2f6fd6' },
     copo:     { label: HERO,       w: 150, h: 300, anchor: 'bottom' },
   };
   // Buttons in "Decorar"
   const DECO = [
-    { k: 'arbol',    icon: '🎄', label: 'Árbol' },
-    { k: 'estrella', icon: '⭐', label: 'Estrella' },
-    { k: 'esfera',   icon: '🔴', label: 'Esferas' },
-    { k: 'luces',    icon: '💡', label: 'Luces' },
-    { k: 'regalo',   icon: '🎁', label: 'Regalo' },
-    { k: 'nieve',    icon: '❄️', label: 'Nieve' },
+    { k: 'arbol',    icon: '🎄', label: T_('Árbol', 'Tree') },
+    { k: 'estrella', icon: '⭐', label: T_('Estrella', 'Star') },
+    { k: 'esfera',   icon: '🔴', label: T_('Esferas', 'Ornaments') },
+    { k: 'luces',    icon: '💡', label: T_('Luces', 'Lights') },
+    { k: 'regalo',   icon: '🎁', label: T_('Regalo', 'Gift') },
+    { k: 'nieve',    icon: '❄️', label: T_('Nieve', 'Snow') },
   ];
-  const TIP = '1. Elige tu fondo · 2. Decora · Arrastra los adornos o tu foto para acomodarlos';
+  const TIP = T_('1. Elige tu fondo · 2. Decora · Arrastra los adornos o tu foto para acomodarlos', '1. Pick your background · 2. Decorate · Drag the decorations or your photo to place them');
   const P = { theme: 0, mode: 'photo', img: null, imgPos: null, imgSel: false, imgRot: null, imgK: 1, msg: '', sign: '', msgMode: 'write', stickers: null, sel: -1, snow: false, snowT0: 0, fx: [] };
   const startLayout = () => [{ type: 'copo', x: LAY.copoX, y: GROUND + 8, s: LAY.k }];   // the snowman is always there
 
@@ -1970,25 +2114,25 @@
       c.shadowBlur = 0;
       if (P.sign) { c.font = `italic 700 ${FMT === 'v' ? 40 : 30}px Nunito, system-ui, sans-serif`; c.fillStyle = T.sign || T.title; c.fillText('— ' + P.sign, CW / 2, y + 16); }
     } else {
-      if (!exporting) { c.font = `italic 600 ${FMT === 'v' ? 40 : 30}px Nunito, system-ui, sans-serif`; c.fillStyle = T.text; c.globalAlpha = .45; c.fillText('Tu mensaje aparecerá aquí', CW / 2, (msgTop + msgBottom) / 2); c.globalAlpha = 1; }
+      if (!exporting) { c.font = `italic 600 ${FMT === 'v' ? 40 : 30}px Nunito, system-ui, sans-serif`; c.fillStyle = T.text; c.globalAlpha = .45; c.fillText(T_('Tu mensaje aparecerá aquí', 'Your message will appear here'), CW / 2, (msgTop + msgBottom) / 2); c.globalAlpha = 1; }
       if (P.sign) { c.font = 'italic 700 34px Nunito, system-ui, sans-serif'; c.fillStyle = T.sign || T.title; c.fillText('— ' + P.sign, CW / 2, (msgTop + msgBottom) / 2 + 50); }
     }
 
     // title
     c.font = `700 ${FMT === 'v' ? 32 : 26}px Cinzel, Georgia, serif`;
     if ('letterSpacing' in c) c.letterSpacing = '10px';
-    c.fillStyle = T.title; c.fillText('FELICES FIESTAS', CW / 2 + 5, LAY.tY1);
+    c.fillStyle = T.title; c.fillText(T_('FELICES FIESTAS', 'HAPPY HOLIDAYS'), CW / 2 + 5, LAY.tY1);
     if ('letterSpacing' in c) c.letterSpacing = '0px';
     c.font = `400 ${LAY.tSize}px "Great Vibes", Georgia, serif`;
-    c.fillStyle = T.shadow; c.fillText('¡Feliz Navidad!', CW / 2 + 3, LAY.tY2 + 3);
-    c.fillStyle = T.title; c.fillText('¡Feliz Navidad!', CW / 2, LAY.tY2);
+    c.fillStyle = T.shadow; c.fillText(T_('¡Feliz Navidad!', 'Merry Christmas!'), CW / 2 + 3, LAY.tY2 + 3);
+    c.fillStyle = T.title; c.fillText(T_('¡Feliz Navidad!', 'Merry Christmas!'), CW / 2, LAY.tY2);
 
     if (P.snow) drawFlakes(c, T);
     if (!exporting) drawFx(c);
 
     // credit, small and quiet at the bottom
     c.font = '700 19px Nunito, system-ui, sans-serif'; c.textAlign = 'center';
-    c.globalAlpha = .75; c.fillStyle = T.text; c.fillText('💜 @monis_vrl y @nandobango', CW / 2, CH - 16); c.globalAlpha = 1;
+    c.globalAlpha = .75; c.fillStyle = T.text; c.fillText(T_('💜 @monis_vrl y @nandobango', '💜 @monis_vrl & @nandobango'), CW / 2, CH - 16); c.globalAlpha = 1;
 
     if (!exporting && P.imgSel && P.img) {
       const l = imgLocal(), p0 = imgPos();
@@ -2106,14 +2250,14 @@
     if (t) {
       const used = kids(t).filter(k => k.type === 'luces').map(k => k.tier);
       const tier = [0, 1, 2, 3].find(i => !used.includes(i));
-      if (tier === undefined) return tip('El árbol ya tiene todas sus luces ✨');
+      if (tier === undefined) return tip(T_('El árbol ya tiene todas sus luces ✨', 'The tree already has all its lights ✨'));
       const sh = treeShape(t), y = sh.top + sh.h * (.25 + tier * .17), half = (y - sh.top) * .58;
       const st = { type: 'luces', x: t.x, y, s: (half * 2) / 240, color: 'multi', tier, anim: { kind: 'reveal', t0: now(), dur: 1.0 } };
       attach(st, t); P.stickers.push(st);
       sparkles(t.x + half, y, { n: 6, delay: .9, power: .5 });
     } else {
       const n = P.stickers.filter(st => st.type === 'luces' && st.top).length;
-      if (n >= 3) return tip('Ya no caben más luces arriba. ¡Pon un árbol!');
+      if (n >= 3) return tip(T_('Ya no caben más luces arriba. ¡Pon un árbol!', 'No more room for lights up there. Add a tree!'));
       const x = LAY.garlandX[n];
       P.stickers.push({ type: 'luces', x, y: 22, s: 1.65 * (FMT === 'v' ? .85 : 1), color: 'multi', top: true, anim: { kind: 'reveal', t0: now(), dur: 1.0 } });
     }
@@ -2294,7 +2438,7 @@
     rd.onload = () => { const im = new Image(); im.onload = () => { P.img = im; P.imgPos = null; P.imgRot = null; P.imgK = 1; $('#imgName').textContent = f.name; $('#imgClear').hidden = false; drawPostcard(); }; im.src = rd.result; };
     rd.readAsDataURL(f);
   });
-  $('#imgClear').addEventListener('click', () => { P.img = null; selectImg(false); $('#imgInput').value = ''; $('#imgName').textContent = 'Opcional'; $('#imgClear').hidden = true; drawPostcard(); });
+  $('#imgClear').addEventListener('click', () => { P.img = null; selectImg(false); $('#imgInput').value = ''; $('#imgName').textContent = T_('Opcional', 'Optional'); $('#imgClear').hidden = true; drawPostcard(); });
 
   // ---- message: write your own or pick a suggestion ----
   const msgEl = $('#msg');
@@ -2367,8 +2511,8 @@
     try { card.toBlob(b => { drawPostcard(); b ? res(b) : rej(new Error('blob')); }, 'image/png'); }
     catch (e) { drawPostcard(); rej(e); }
   });
-  const shareText = () => `${(P.msg || '¡Feliz Navidad!').trim()}${P.sign ? '\n— ' + P.sign : ''}`;
-  const LOCAL_WARN = 'Tu navegador no deja guardar la postal cuando el juego se abre desde un archivo en tu computadora. Ábrelo desde tu sitio publicado y funcionará.';
+  const shareText = () => `${(P.msg || T_('¡Feliz Navidad!', 'Merry Christmas!')).trim()}${P.sign ? '\n— ' + P.sign : ''}`;
+  const LOCAL_WARN = EN ? "Your browser won't save the postcard when the game is opened from a file on your computer. Open it from your published site and it will work." : 'Tu navegador no deja guardar la postal cuando el juego se abre desde un archivo en tu computadora. Ábrelo desde tu sitio publicado y funcionará.';
   async function download() {
     const b = await blobOf(); const a = document.createElement('a');
     a.href = URL.createObjectURL(b); a.download = 'postal-navidad.png'; document.body.appendChild(a); a.click(); a.remove();
@@ -2377,19 +2521,19 @@
   async function nativeShare() {
     const b = await blobOf(); const file = new File([b], 'postal-navidad.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: '¡Feliz Navidad!', text: shareText() }); } catch (e) { /* cancelled */ }
+      try { await navigator.share({ files: [file], title: T_('¡Feliz Navidad!', 'Merry Christmas!'), text: shareText() }); } catch (e) { /* cancelled */ }
       return true;
     }
     return false;
   }
   const guard = fn => async () => { try { await fn(); } catch (e) { flashNote(LOCAL_WARN); } };
   $('#dlBtn').addEventListener('click', guard(download));
-  $('#shareBtn').addEventListener('click', guard(async () => { if (!(await nativeShare())) { await download(); flashNote('Tu navegador no permite compartir directo: descargamos la postal para que la envíes donde quieras.'); } }));
+  $('#shareBtn').addEventListener('click', guard(async () => { if (!(await nativeShare())) { await download(); flashNote(T_('Tu navegador no permite compartir directo: descargamos la postal para que la envíes donde quieras.', "Your browser can't share directly: we downloaded the postcard so you can send it wherever you like.")); } }));
   $('#waBtn').addEventListener('click', guard(async () => {
     if (await nativeShare()) return;
     await download();
     window.open('https://wa.me/?text=' + encodeURIComponent(shareText()), '_blank', 'noopener');
-    flashNote('Descargamos tu postal y abrimos WhatsApp: adjunta la imagen “postal-navidad.png” en el chat.');
+    flashNote(T_('Descargamos tu postal y abrimos WhatsApp: adjunta la imagen “postal-navidad.png” en el chat.', 'We downloaded your postcard and opened WhatsApp: attach the image “postal-navidad.png” in the chat.'));
   }));
   function flashNote(t) { const n = $('#shareNote'); n.textContent = t; n.style.color = '#f4c430'; }
 
