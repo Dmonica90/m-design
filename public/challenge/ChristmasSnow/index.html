@@ -660,15 +660,8 @@
   const cvs = $('#game'), ctx = cvs.getContext('2d');
   const slotsEl = $('#slots');
   $('#coverText').textContent = `Era una fría noche de diciembre. La nieve cubría las montañas y las estrellas iluminaban el cielo.\nMientras todos preparaban sus hogares para celebrar la Navidad, ${HERO} se preguntaba algo…\n¿Alguna vez te has preguntado por qué decoramos un árbol cada Navidad?\nAcompáñalo en una aventura para descubrir los secretos de esta maravillosa tradición.`;
-  // Cover story: Mr. Copo stops to think from "se preguntaba algo…" until "Acompáñalo…",
-  // and while the story waits for a tap; otherwise he paddles behind the cover.
-  const INTRO_THINK = (t => [t.indexOf('se preguntaba'), t.indexOf('Acompáñalo')])($('#coverText').textContent);
-  function introThinking() {
-    const cv = $('#cover');
-    if (cv.classList.contains('ready') || cv.classList.contains('hide')) return false;
-    if (!typing || typing.el.id !== 'coverText') return true;
-    return typing.n >= INTRO_THINK[0] && typing.n < INTRO_THINK[1];
-  }
+  // Cover: the scene stays still and Mr. Copo stands thinking (tilting his head) the whole time.
+  const introThinking = () => !$('#cover').classList.contains('hide');
   $('#needsLabel').textContent = `La historia del árbol`;
   ITEMS.forEach(it => { const d = document.createElement('div'); d.className = 'slot'; d.textContent = it.icon; d.title = it.title; slotsEl.appendChild(d); });
 
@@ -745,7 +738,7 @@
     S.mode = mode;            // 'attract' | 'play' | 'done'
     S.paused = false;
     S.t = 0;
-    S.p = { x: 0, y: groundY(0), vy: 0, vx: mode === 'attract' ? 190 : D.speed, ground: true, jumps: 0, angle: 0, stun: 0, anim: 'desliza', animT: 0 };
+    S.p = { x: 0, y: groundY(0), vy: 0, vx: mode === 'attract' ? 0 : D.speed, ground: true, jumps: 0, angle: 0, stun: 0, anim: 'desliza', animT: 0 };
     S.obs = [];
     S.plats = [];
     S.items = [];
