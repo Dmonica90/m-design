@@ -587,9 +587,9 @@
      ===================================================================== */
   const ASSET_FILES = {
     desliza:  'assets/snowman/snowman-desliza.png',   // paddling (4 frames)
-    salta:    'assets/snowman/snowman-salta.png',     // first jump (2 frames)
-    gira:     'assets/snowman/snowman-gira.png',      // double jump: flip (4 frames)
+    salta:    'assets/snowman/snowman-salta.png',     // jump with a flip (6 frames, every jump)
     gana:     'assets/snowman/snowman-gana.png',      // celebrating (2 frames)
+    piensa:   'assets/snowman/snowman-piensa.png',    // thinking, on the cover story (2 frames)
     fondo:    'assets/juego/fondo.jpg',
     regalo:   'assets/juego/regalo.png',
     roca:     'assets/juego/roca.png',
@@ -612,9 +612,9 @@
   // dips below it), so the frame is shifted down by that much and the hull rests on the snow.
   const ANIM = {
     desliza: { fps: 6,  loop: true,  base: .084 },
-    salta:   { fps: 8,  loop: false, base: .084 },
-    gira:    { fps: 11, loop: false, base: .084 },
+    salta:   { fps: 8,  loop: false, base: .084 },   // 6 frames ≈ one jump's airtime
     gana:    { fps: 4,  loop: true },
+    piensa:  { fps: 2.5, loop: true, scale: .6 },      // cropped tighter than the riding strips: .6 keeps him the same size
   };
   const SPRITE_H = 210;   // size of one sprite cell in the game (virtual px); the art fills ~60% of it
 
@@ -633,6 +633,7 @@
   // Draw one frame of a sprite strip, bottom-centred on (x, y), `h` tall.
   function drawFrame(c, k, t, x, y, h) {
     const a = ANIM[k] || { fps: 10, loop: true }, im = A[k].img, n = frames(k), cell = im.height;
+    h *= a.scale || 1;
     let f = Math.floor(t * a.fps); f = a.loop ? f % n : Math.min(f, n - 1);
     c.drawImage(im, f * cell, 0, cell, cell, x - h / 2, y - h + h * (a.base || 0), h, h);
   }
@@ -658,6 +659,15 @@
   const cvs = $('#game'), ctx = cvs.getContext('2d');
   const slotsEl = $('#slots');
   $('#coverText').textContent = `Era una fría noche de diciembre. La nieve cubría las montañas y las estrellas iluminaban el cielo.\nMientras todos preparaban sus hogares para celebrar la Navidad, ${HERO} se preguntaba algo…\n¿Alguna vez te has preguntado por qué decoramos un árbol cada Navidad?\nAcompáñalo en una aventura para descubrir los secretos de esta maravillosa tradición.`;
+  // Cover story: Mr. Copo stops to think from "se preguntaba algo…" until "Acompáñalo…",
+  // and while the story waits for a tap; otherwise he paddles behind the cover.
+  const INTRO_THINK = (t => [t.indexOf('se preguntaba'), t.indexOf('Acompáñalo')])($('#coverText').textContent);
+  function introThinking() {
+    const cv = $('#cover');
+    if (cv.classList.contains('ready') || cv.classList.contains('hide')) return false;
+    if (!typing || typing.el.id !== 'coverText') return true;
+    return typing.n >= INTRO_THINK[0] && typing.n < INTRO_THINK[1];
+  }
   $('#needsLabel').textContent = `La historia del árbol`;
   ITEMS.forEach(it => { const d = document.createElement('div'); d.className = 'slot'; d.textContent = it.icon; d.title = it.title; slotsEl.appendChild(d); });
 
@@ -906,7 +916,7 @@
     } else {
       const downhill = slopeAt(p.x) * 160;
       // energy: 0 cookies = 60% speed, 5 cookies = 110%, never above the level's max
-      const target = S.mode === 'attract' ? 190 : Math.min(D.max, (D.speed + S.collected * 20 + downhill) * (0.6 + 0.1 * S.cookies));
+      const target = S.mode === 'attract' ? (introThinking() ? 0 : 190) : Math.min(D.max, (D.speed + S.collected * 20 + downhill) * (0.6 + 0.1 * S.cookies));
       p.vx += (target - p.vx) * Math.min(1, dt * 1.4);
     }
     p.x += p.vx * dt;
@@ -942,7 +952,8 @@
     if (S.trail.length > 260) S.trail.splice(0, S.trail.length - 260);
 
     // which snowman animation is playing
-    const anim = p.stun > 0 ? 'choca' : p.ground ? 'desliza' : p.jumps >= 2 ? 'gira' : 'salta';
+    const think = S.mode === 'attract' && p.ground && p.vx < 45 && has('piensa') && introThinking();
+    const anim = think ? 'piensa' : p.stun > 0 ? 'choca' : p.ground ? 'desliza' : 'salta';
     if (anim !== p.anim || (anim === 'salta' && p.vy < -AIR_JUMP_V + 40 && p.animT > .15)) { p.anim = anim; p.animT = 0; }
     p.animT += dt;
 
@@ -1602,7 +1613,7 @@
     ctx.translate(p.x - cam, p.y);
     const sk = p.anim === 'choca' ? 'desliza' : p.anim;   // no crash art: keep paddling, wobble and blink
     if (has(sk)) {
-      ctx.rotate(p.angle + (p.stun > 0 ? Math.sin(p.stun * 28) * .2 : 0));
+      if (sk !== 'piensa') ctx.rotate(p.angle + (p.stun > 0 ? Math.sin(p.stun * 28) * .2 : 0));   // standing: stays upright
       if (p.stun > 0 && Math.floor(p.stun * 14) % 2) ctx.globalAlpha = .6;
       drawFrame(ctx, sk, p.anim === 'choca' ? 0 : p.animT, 0, 2, SPRITE_H);
     } else {
