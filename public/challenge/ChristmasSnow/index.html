@@ -40,9 +40,10 @@
   body.mobile .card .actions .btn.ghost{margin:10px 0 0}
   #musicBtn.off{background:#3a4a6b;border-color:#8a9bbd;box-shadow:0 3px 0 #22304d}
   #musicBtn.off::after{content:"";position:absolute;left:9px;right:9px;top:50%;height:3px;background:#fff;transform:rotate(-45deg);border-radius:2px}
-  body:has(.modal.open) #musicBtn,body:has(#postal.open) #musicBtn{top:auto;bottom:max(12px,env(safe-area-inset-bottom))}
-  body:has(#postal.open) #musicBtn{right:auto;left:max(12px,env(safe-area-inset-left))}
-  body.mobile.portrait:has(#postal.open) #musicBtn{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 70px)}
+  body:has(.modal.open) #musicBtn{top:auto;bottom:max(12px,env(safe-area-inset-bottom))}
+  /* on the postcard: small, in the top-right corner, out of the way of the panels */
+  body:has(#postal.open) #musicBtn{top:max(10px,env(safe-area-inset-top));bottom:auto;right:max(10px,env(safe-area-inset-right));left:auto;width:34px;height:34px;font-size:15px;border-width:2px;box-shadow:0 2px 0 var(--red2)}
+  body:has(#postal.open) #musicBtn.off::after{left:7px;right:7px;height:2px}
   .needs{background:#0b1d4acc;border:2px solid #f4c43066;border-radius:16px;padding:8px 12px;backdrop-filter:blur(4px)}
   .needs small{display:block;font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#ffd9de;margin-bottom:4px}
   .slots{display:flex;gap:6px}
@@ -168,6 +169,8 @@
   .chips{display:flex;flex-wrap:wrap;gap:8px}
   .chip{border:2px solid #ffffff44;background:#ffffff12;color:#fff;border-radius:999px;padding:7px 14px;font-weight:800;font-size:14px}
   .chip.on{border-color:var(--gold);background:var(--red)}
+  .pan-row{display:flex;align-items:center;gap:8px;color:#fff;font-size:13px;opacity:.95}
+  .pan-row input{flex:1;accent-color:#f4c430;cursor:pointer}
   .swatch{width:22px;height:22px;border-radius:50%;display:inline-block;vertical-align:middle;margin-right:6px;border:2px solid #fff}
   textarea,input[type=text]{width:100%;border:2px solid #ffffff44;background:#ffffffee;color:var(--ink);border-radius:12px;padding:10px 12px;resize:vertical}
   textarea{min-height:92px}
@@ -449,6 +452,10 @@
           </div>
           <span class="label" style="margin-top:14px">Fondo</span>
           <div class="chips" id="themeChips"></div>
+          <div class="bg-pan" id="bgPan" hidden>
+            <span class="label" style="margin-top:14px">Mover fondo</span>
+            <div class="pan-row"><span aria-hidden="true">◀</span><input type="range" id="bgPanRange" min="0" max="100" step="1" aria-label="Mover fondo a la izquierda o a la derecha"><span aria-hidden="true">▶</span></div>
+          </div>
         </div>
         <div class="group" data-tab="decorar">
           <span class="label">Decorar</span>
@@ -531,6 +538,7 @@
   // Static page text in English: every text node and label found here is swapped.
   if (EN) {
     const HTML_EN = {
+      'Mover fondo': 'Move background', 'Mover fondo a la izquierda o a la derecha': 'Move the background left or right',
     "Para el árbol": "For the tree",
     "Espacio o toca la pantalla para saltar · ¡en el aire puedes saltar otra vez!": "Space or tap the screen to jump · you can jump again in the air!",
     "Toca para saltar · ¡toca otra vez en el aire!": "Tap to jump · tap again in the air!",
@@ -1867,7 +1875,7 @@
     { k: 'nieve',    icon: '❄️', label: T_('Nieve', 'Snow') },
   ];
   const TIP = T_('1. Elige tu fondo · 2. Decora · Arrastra los adornos o tu foto para acomodarlos', '1. Pick your background · 2. Decorate · Drag the decorations or your photo to place them');
-  const P = { theme: 0, mode: 'photo', img: null, imgPos: null, imgSel: false, imgRot: null, imgK: 1, msg: '', sign: '', msgMode: 'write', stickers: null, sel: -1, snow: false, snowT0: 0, fx: [] };
+  const P = { theme: 0, mode: 'photo', img: null, imgPos: null, imgSel: false, imgRot: null, imgK: 1, bgx: {}, msg: '', sign: '', msgMode: 'write', stickers: null, sel: -1, snow: false, snowT0: 0, fx: [] };
   const startLayout = () => [{ type: 'copo', x: LAY.copoX, y: GROUND + 8, s: LAY.k }];   // the snowman is always there
 
   /* ---- animation helpers ---- */
@@ -2000,8 +2008,8 @@
     }
   }
 
-  function drawBackground(c, T, W = CW, H = CH, glowY = LAY.glowY) {
-    if (has(T.file)) { const im = A[T.file].img, r = Math.max(W / im.width, H / im.height); c.drawImage(im, (W - im.width * r) * (T.fx ?? .5), (H - im.height * r) / 2, im.width * r, im.height * r); return; }
+  function drawBackground(c, T, W = CW, H = CH, glowY = LAY.glowY, fx = T.fx ?? .5) {
+    if (has(T.file)) { const im = A[T.file].img, r = Math.max(W / im.width, H / im.height); c.drawImage(im, (W - im.width * r) * fx, (H - im.height * r) / 2, im.width * r, im.height * r); return; }
     const g = c.createRadialGradient(W / 2, H * .38, 40, W / 2, H * .45, Math.max(W, H) * .85);
     g.addColorStop(0, T.sky[1]); g.addColorStop(1, T.sky[0]);
     c.fillStyle = g; c.fillRect(0, 0, W, H);
@@ -2072,7 +2080,8 @@
     FINAL = exporting;
     const T = THEMES[P.theme], c = cc;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    drawBackground(c, T);
+    syncPan();
+    drawBackground(c, T, CW, CH, LAY.glowY, P.bgx[P.theme] ?? T.fx ?? .5);
     if (P.snow) drawSnowGround(c, T);
     for (const st of P.stickers || []) drawSticker(c, st);
 
@@ -2172,6 +2181,15 @@
     b.onclick = () => { P.theme = i; [...themeChips.children].forEach(x => x.classList.toggle('on', x === b)); drawPostcard(); };
     themeChips.appendChild(b);
   });
+  // ---- slide the background left/right when the picture is wider than the card (mostly the vertical format) ----
+  function syncPan() {
+    const bgPan = $('#bgPan'), bgPanRange = $('#bgPanRange');
+    const T = THEMES[P.theme];
+    const wide = has(T.file) && (() => { const im = A[T.file].img; return im.width * Math.max(CW / im.width, CH / im.height) - CW > 4; })();
+    bgPan.hidden = !wide;
+    if (wide && document.activeElement !== bgPanRange) bgPanRange.value = Math.round((P.bgx[P.theme] ?? T.fx ?? .5) * 100);
+  }
+  $('#bgPanRange').addEventListener('input', e => { P.bgx[P.theme] = e.target.value / 100; drawPostcard(); });
   onAssetLoad = k => {
     const i = THEMES.findIndex(t => t.file === k);
     if (i >= 0) { const sw = themeChips.children[i].querySelector('.swatch'); sw.style.background = `url("${ASSET_FILES[k]}") center/cover`; }
