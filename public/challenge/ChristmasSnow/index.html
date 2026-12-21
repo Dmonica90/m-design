@@ -298,6 +298,7 @@
   body.mobile.landscape #card{width:auto;max-width:100%;max-height:calc(100dvh - 70px);margin:0 auto}
   body.mobile.landscape .deco-grid{grid-template-columns:1fr}
   body.mobile.landscape .share-row{grid-template-columns:1fr}
+  #infoIcon.pic img { width: 82%; height: 82%; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,.25)); }
 </style>
 </head>
 <body>
@@ -596,9 +597,10 @@
     roca:     'assets/juego/roca.png',
     tronco:   'assets/juego/tronco.png',
     galleta:  'assets/juego/galleta.png',   // gingerbread cookie (optional)
-    pfondo1:  'assets/postal/fondo-1.png',
-    pfondo2:  'assets/postal/fondo-2.png',
-    pfondo3:  'assets/postal/fondo-3.png',
+    pfondo1:  'assets/postal/fondo-noche.jpg',
+    pfondo2:  'assets/postal/fondo-rojo.jpg',
+    pfondo3:  'assets/postal/fondo-verde.jpg',
+    pchimenea: 'assets/postal/fondo-chimenea.jpg',
     pfondo4:  'assets/postal/fondo-4.png',
     pfondo5:  'assets/postal/fondo-5.png',
     arbol:    'assets/postal/arbol.png',
@@ -1023,9 +1025,15 @@
     setTimeout(() => openInfo(it, S.collected), 350);
   }
 
+  // painted icons for the gift popups (the star keeps its emoji)
+  const POPUP_ICONS = { arbol: 'assets/iconos/arbol.png', esferas: 'assets/iconos/esferas.png', luces: 'assets/iconos/luces.png', regalos: 'assets/iconos/regalos.png' };
+  Object.values(POPUP_ICONS).forEach(u => { new Image().src = u; });   // preload
   function openInfo(it, n) {
     S.paused = true;
-    $('#infoIcon').textContent = it.icon;
+    const ic = $('#infoIcon'), src = POPUP_ICONS[it.id];
+    ic.classList.toggle('pic', !!src);
+    if (src) { ic.textContent = ''; const im = new Image(); im.alt = ''; im.src = src; im.onerror = () => { ic.classList.remove('pic'); ic.textContent = it.icon; }; ic.appendChild(im); }
+    else ic.textContent = it.icon;
     $('#infoStep').textContent = `Capítulo ${n} de ${ITEMS.length}`;
     $('#infoTitle').textContent = it.title;
     $('#infoQ').textContent = it.q;
@@ -1685,9 +1693,10 @@
 
   // Six backgrounds: plain colours for now (the last one is the game's own illustrated backdrop). Drop assets/postal/fondo-N.png in and it replaces the colour.
   const THEMES = [
-    { name: 'Noche',  file: 'pfondo1', sky: ['#081a4d', '#2052b0'], glow: '#9cc2ff', title: '#f4c430', text: '#ffffff', shadow: '#06102b', swatch: '#123a8a' },
+    { name: 'Noche',  file: 'pfondo1', sky: ['#081a4d', '#2052b0'], glow: '#9cc2ff', title: '#f4c430', text: '#ffffff', shadow: '#06102b', swatch: '#123a8a', fx: .75 },
     { name: 'Rojo',   file: 'pfondo2', sky: ['#5a0715', '#c8102e'], glow: '#ff9a9a', title: '#ffe08a', text: '#ffffff', shadow: '#3d0610', swatch: '#c8102e' },
     { name: 'Verde',  file: 'pfondo3', sky: ['#05261a', '#1f7a50'], glow: '#9be6b9', title: '#ffe08a', text: '#ffffff', shadow: '#04170f', swatch: '#1f7a50' },
+    { name: 'Chimenea', file: 'pchimenea', sky: ['#6e1a12', '#c0402a'], glow: '#ffcf8a', title: '#ffe08a', text: '#ffffff', shadow: '#3d0a06', swatch: '#b5432a', fx: .3 },
     { name: 'Dorado', file: 'pfondo4', sky: ['#e2b866', '#fff7e4'], glow: '#ffffff', title: '#b30d27', text: '#3a2a10', shadow: '#ffffff', swatch: '#f1d79a', light: true },
     { name: 'Hielo',  file: 'pfondo5', sky: ['#86b6e6', '#f2f9ff'], glow: '#ffffff', title: '#1d3a7a', text: '#10213f', shadow: '#ffffff', swatch: '#bcdcf7', light: true },
     { name: 'Bosque nevado', file: 'fondo', sky: ['#1d3f9e', '#8fc4f5'], glow: '#ffffff', title: '#f4c430', text: '#0b1d4a', sign: '#b30d27', shadow: '#06102b', swatch: '#3a6fd0', fx: .75 },   // the game's backdrop; fx keeps the moon in the vertical crop
