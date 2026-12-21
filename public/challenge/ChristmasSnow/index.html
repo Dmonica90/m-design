@@ -241,6 +241,14 @@
   body.mobile.landscape .card{width:min(640px,100%)}
   body.mobile .card::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:#0b1d4a2e;margin:-6px auto 10px}
   body.mobile .card .badge{width:66px;height:66px;font-size:34px}
+  /* thinking snowman (2-frame strip) on "¿Volver al menú?"; the 🏠 stays if the art is missing */
+  .think-badge .think{display:none;width:100%;height:100%;background:url(assets/snowman/snowman-piensa.png) 0 0/200% 100% no-repeat;animation:think 1.4s steps(1) infinite}
+  body.has-piensa .card .think-badge{width:130px;height:130px;margin:-14px auto 2px;background:none;border:0;box-shadow:none;border-radius:0}
+  body.has-piensa .think-badge .think{display:block}
+  body.has-piensa .think-badge .think-emoji{display:none}
+  body.mobile.has-piensa .card .think-badge{width:104px;height:104px}
+  @keyframes think{0%{background-position:0 0}50%{background-position:100% 0}}
+  @media (prefers-reduced-motion:reduce){.think-badge .think{animation:none}}
   body.mobile .card h2{font-size:44px}
   body.mobile .card p.body{font-size:15px;line-height:1.55}
   body.mobile .card .actions .btn{width:100%;padding:16px}
@@ -358,7 +366,7 @@
 <!-- ===== Leave the run? ===== -->
 <div class="modal" id="menuAsk" role="dialog" aria-modal="true" aria-labelledby="menuAskTitle">
   <div class="card" style="width:min(440px,96vw);text-align:center">
-    <div class="badge">🏠</div>
+    <div class="badge think-badge"><span class="think" aria-hidden="true"></span><span class="think-emoji">🏠</span></div>
     <h2 class="title-font" id="menuAskTitle">¿Volver al menú?</h2>
     <p class="body">Perderás los regalos que llevas en esta partida.</p>
     <div class="actions"><button class="btn ghost" id="menuGo">Ir al menú</button><button class="btn" id="menuStay">Seguir jugando</button></div>
@@ -578,10 +586,10 @@
      facing right, feet/sled on the bottom edge, centred.
      ===================================================================== */
   const ASSET_FILES = {
-    desliza:  'assets/snowman/snowman-desliza.png',
-    salta:    'assets/snowman/snowman-salta.png',
-    choca:    'assets/snowman/snowman-choca.png',
-    gana:     'assets/snowman/snowman-gana.png',
+    desliza:  'assets/snowman/snowman-desliza.png',   // paddling (4 frames)
+    salta:    'assets/snowman/snowman-salta.png',     // first jump (2 frames)
+    gira:     'assets/snowman/snowman-gira.png',      // double jump: flip (4 frames)
+    gana:     'assets/snowman/snowman-gana.png',      // celebrating (2 frames)
     fondo:    'assets/juego/fondo.jpg',
     regalo:   'assets/juego/regalo.png',
     roca:     'assets/juego/roca.png',
@@ -600,13 +608,15 @@
     estrella: 'assets/postal/estrella.png',
   };
   // Frames per second for each snowman animation; `loop: false` holds the last frame.
+  // `base`: the canoe's hull sits this fraction of the cell above its bottom edge (the paddle
+  // dips below it), so the frame is shifted down by that much and the hull rests on the snow.
   const ANIM = {
-    desliza: { fps: 10, loop: true },
-    salta:   { fps: 14, loop: false },
-    choca:   { fps: 14, loop: true },
-    gana:    { fps: 10, loop: true },
+    desliza: { fps: 6,  loop: true,  base: .084 },
+    salta:   { fps: 8,  loop: false, base: .084 },
+    gira:    { fps: 11, loop: false, base: .084 },
+    gana:    { fps: 4,  loop: true },
   };
-  const SPRITE_H = 130;   // how tall the snowman sprite is drawn in the game (virtual px)
+  const SPRITE_H = 210;   // size of one sprite cell in the game (virtual px); the art fills ~60% of it
 
   const A = {};
   let onAssetLoad = () => {};
@@ -616,6 +626,7 @@
     img.onload = () => { A[k].ok = true; onAssetLoad(k); };
     img.src = src;
   }
+  { const im = new Image(); im.onload = () => document.body.classList.add('has-piensa'); im.src = 'assets/snowman/snowman-piensa.png'; }
   const has = k => A[k] && A[k].ok;
   const frames = k => Math.max(1, Math.round(A[k].img.width / A[k].img.height));
 
@@ -623,7 +634,7 @@
   function drawFrame(c, k, t, x, y, h) {
     const a = ANIM[k] || { fps: 10, loop: true }, im = A[k].img, n = frames(k), cell = im.height;
     let f = Math.floor(t * a.fps); f = a.loop ? f % n : Math.min(f, n - 1);
-    c.drawImage(im, f * cell, 0, cell, cell, x - h / 2, y - h, h, h);
+    c.drawImage(im, f * cell, 0, cell, cell, x - h / 2, y - h + h * (a.base || 0), h, h);
   }
 
   // Colour a white/grey PNG without reading pixels (file:// safe), cached per colour.
@@ -931,7 +942,7 @@
     if (S.trail.length > 260) S.trail.splice(0, S.trail.length - 260);
 
     // which snowman animation is playing
-    const anim = p.stun > 0 ? 'choca' : p.ground ? 'desliza' : 'salta';
+    const anim = p.stun > 0 ? 'choca' : p.ground ? 'desliza' : p.jumps >= 2 ? 'gira' : 'salta';
     if (anim !== p.anim || (anim === 'salta' && p.vy < -AIR_JUMP_V + 40 && p.animT > .15)) { p.anim = anim; p.animT = 0; }
     p.animT += dt;
 
@@ -1269,7 +1280,9 @@
       if (kind === 'jump') {
         const ph = (t % 1.6) / 1.6, h = Math.sin(Math.min(1, ph * 1.4) * Math.PI) * 26;
         c.fillStyle = '#6f7d92'; c.beginPath(); c.moveTo(56, 56); c.quadraticCurveTo(56, 44, 63, 44); c.quadraticCurveTo(70, 45, 70, 56); c.fill();
-        c.save(); c.translate(22 + ph * 56, 58 - h); c.scale(.42, .42); drawSnowman(c, t); c.restore();
+        const air = ph * 1.4 < 1, k = air ? 'salta' : 'desliza';
+        if (has(k)) drawFrame(c, k, air ? ph * 1.4 * .7 : t, 22 + ph * 56, 58 - h * .6, 58);
+        else { c.save(); c.translate(22 + ph * 56, 58 - h); c.scale(.42, .42); drawSnowman(c, t); c.restore(); }
       }
     });
     if ($('#howto').classList.contains('open')) requestAnimationFrame(drawHowto);
@@ -1587,9 +1600,11 @@
     }
     ctx.save();
     ctx.translate(p.x - cam, p.y);
-    if (has(p.anim)) {
-      ctx.rotate(p.angle);
-      drawFrame(ctx, p.anim, p.animT, 0, 2, SPRITE_H);
+    const sk = p.anim === 'choca' ? 'desliza' : p.anim;   // no crash art: keep paddling, wobble and blink
+    if (has(sk)) {
+      ctx.rotate(p.angle + (p.stun > 0 ? Math.sin(p.stun * 28) * .2 : 0));
+      if (p.stun > 0 && Math.floor(p.stun * 14) % 2) ctx.globalAlpha = .6;
+      drawFrame(ctx, sk, p.anim === 'choca' ? 0 : p.animT, 0, 2, SPRITE_H);
     } else {
       ctx.rotate(p.angle + (p.stun > 0 ? Math.sin(p.stun * 28) * .35 : 0));
       if (p.stun > 0 && Math.floor(p.stun * 14) % 2) ctx.globalAlpha = .6;
